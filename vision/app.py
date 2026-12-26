@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from PIL import Image, ImageOps
 
 from .engine import HairStudio, PortraitError
+from .hair_scan import scan_hair
 
 # One request in flight to keep model and decoded image memory bounded.
 gate = Lock()
@@ -36,6 +37,12 @@ class AnalysisRequest(BaseModel):
     source: str = Field(max_length=16 * 1024 * 1024 + 64)
 
 
+class HairScanRequest(BaseModel):
+    source: str = Field(max_length=6 * 1024 * 1024)
+    side: str = Field(max_length=6 * 1024 * 1024)
+    crown: str = Field(max_length=6 * 1024 * 1024)
+
+
 class TransferRequest(AnalysisRequest):
     reference: str = Field(max_length=16 * 1024 * 1024 + 64)
     keepColor: bool = True
@@ -55,7 +62,7 @@ async def portrait_failure(_, exc):
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
-def decode(url, who):
+def decode(url, who, *, scan=False):
     try:
         prefix, data = url.split(",", 1)
         if not re.fullmatch("data:image/(jpeg|jpg|png|webp);base64", prefix, re.IGNORECASE):
@@ -67,6 +74,8 @@ def decode(url, who):
             w, h = photo.size
             if min(w, h) < 120 or w * h > 20_000_000 or max(w, h) > 6500:
                 raise ValueError
+            if scan and max(w, h) > 1280:
+                raise PortraitError(f"{who} is too large. Resize to at most 1280 px on the longer side.")
             img = ImageOps.exif_transpose(photo)
             # Protect the original pixel grid. Never silently rescale the source.
             if who == "Selfie" and max(w, h) > 2304:
@@ -96,6 +105,15 @@ def health():
 def analyze(request: AnalysisRequest):
     with gate:
         return app.state.engine.analyze(decode(request.source, "Selfie"))
+
+
+@app.post("/hair-scan")
+def hair_scan(request: HairScanRequest):
+    with gate:
+        return scan_hair(
+            app.state.engine, decode(request.source, "Front photo", scan=True),
+            decode(request.side, "Side photo", scan=True), decode(request.crown, "Top photo", scan=True),
+        )
 
 
 @app.post("/transfer")

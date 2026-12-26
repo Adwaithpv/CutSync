@@ -21,6 +21,7 @@ import FramePicker from './FramePicker'
 import { loadImage, prepare, request, resize } from './data'
 import { parseSocial, referenceName, sharedText, timeLabel } from './social'
 import './references.css'
+import { hosted } from './runtime'
 
 const mediaTypes = 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,video/x-m4v'
 const hint = 'Use photos and videos you have permission to share. Videos stay on this device.'
@@ -439,7 +440,7 @@ export default function ReferenceSheet({
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                lookup()
+                if (!hosted) lookup()
               }}
             >
               <div className="sourceTitle">
@@ -481,23 +482,25 @@ export default function ReferenceSheet({
                     </p>
                   )}
                   <div className="btns">
-                    <button
-                      className="primary fill"
-                      type="button"
-                      disabled={checking || busy}
-                      onClick={lookup}
-                    >
-                      {checking ? (
-                        <>
-                          <LoaderCircle className="spin" />
-                          Checking…
-                        </>
-                      ) : note ? (
-                        'Retry preview'
-                      ) : (
-                        'Load preview'
-                      )}
-                    </button>
+                    {!hosted && (
+                      <button
+                        className="primary fill"
+                        type="button"
+                        disabled={checking || busy}
+                        onClick={lookup}
+                      >
+                        {checking ? (
+                          <>
+                            <LoaderCircle className="spin" />
+                            Checking…
+                          </>
+                        ) : note ? (
+                          'Retry preview'
+                        ) : (
+                          'Load preview'
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="outline fill"
@@ -516,7 +519,9 @@ export default function ReferenceSheet({
             {err && <Info>{err}</Info>}
             <p className="socialHelp">
               {link
-                ? 'A link can supply a public cover image. To pick another moment, add a saved video or screenshot below.'
+                ? hosted
+                  ? 'Keep the link for your barber. For a try-on, attach a screenshot or pick a frame from a saved video.'
+                  : 'A link can supply a public cover image. To pick another moment, add a saved video or screenshot below.'
                 : 'Use Share → Copy link on the Pin or Reel. You can also paste a screenshot here.'}
             </p>
             <div className="orRule">

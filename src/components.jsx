@@ -18,18 +18,24 @@ import {
   AlertCircle,
   Lock,
 } from 'lucide-react'
-import { styles, resize, prepare, request, picks, inline, loadImage, download, defaultFit } from './data'
+import { resize, prepare, request, inline, loadImage, download, defaultFit } from './data'
+import { HairProfile } from './HairProfile'
+import { guidance, hairFields, hairProfile, shortlist } from './hair'
+import { currentPreview, demo, renderPreview } from './preview'
+import { RecommendationShow } from './Presenter'
 
 export function Dialog({ title, close, children, large = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const d = ref.current
+    window.dispatchEvent(new Event('cutsync:dialog'))
     d.showModal()
     return () => d.close()
   }, [])
   return (
     <dialog
       ref={ref}
+      aria-label={title}
       className={large ? 'large' : ''}
       onCancel={(e) => {
         e.preventDefault()
@@ -166,12 +172,11 @@ export function CameraView({ onPhoto, onExit }) {
     </>
   )
 }
-export function UploadBox({ kind, close, onPhoto, onOnly }) {
+export function UploadBox({ kind, close, onPhoto }) {
   const [camera, setCamera] = useState(false),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
   const input = useRef(null),
-    selfie = kind === 'source',
     refOnly = kind === 'extra'
   async function pick(file) {
     if (!file) return
@@ -185,11 +190,11 @@ export function UploadBox({ kind, close, onPhoto, onOnly }) {
     }
   }
   return (
-    <Dialog title={selfie ? 'Your photo' : refOnly ? 'Add an angle' : 'Reference photo'} close={close}>
+    <Dialog title={refOnly ? 'Add an angle' : 'Final photo'} close={close}>
       <p className="muted intro">
         {refOnly
           ? 'Add a side or back view to show the barber. This will not change your preview.'
-          : 'Use a well-lit, front-facing photo of one person. Keep the entire hairline and both ears in the frame.'}
+          : 'Take or upload a photo of your finished haircut so you can show it at your next visit.'}
       </p>
       {camera ? (
         <CameraView onPhoto={onPhoto} onExit={() => setCamera(false)} />
@@ -225,17 +230,7 @@ export function UploadBox({ kind, close, onPhoto, onOnly }) {
               <Camera />
               Use camera
             </button>
-            {selfie && (
-              <button className="outline fill" onClick={() => onPhoto(styles.at(-1).src)}>
-                Use sample
-              </button>
-            )}
           </div>
-          {onOnly && (
-            <button className="textBtn" onClick={onOnly}>
-              Have a side or back view? Add it to the plan <ArrowRight />
-            </button>
-          )}
         </>
       )}
       <p className="smallNote">
@@ -248,8 +243,13 @@ export function UploadBox({ kind, close, onPhoto, onOnly }) {
 export function Compare({ cut, onPhoto, onExpand, loading, expanded = false, onFit }) {
   const [pos, setPos] = useState(46),
     ref = useRef(null)
-  const result = cut.preview?.image
+  const result = !cut.preview?.original && cut.preview?.image
   const left = result ? pos : 100
+  const dragStart = useRef(null)
+  useEffect(() => {
+    // A new cut should never be hidden behind the full before view.
+    setPos((x) => (x > 85 ? 46 : x))
+  }, [result])
   function move(e) {
     const box = ref.current.getBoundingClientRect()
     setPos(Math.min(100, Math.max(0, ((e.clientX - box.x) / box.width) * 100)))
@@ -265,7 +265,7 @@ export function Compare({ cut, onPhoto, onExpand, loading, expanded = false, onF
       {result && (
         <>
           <img draggable="false" className="before" src={cut.source} alt="Original portrait" />
-          <div className="separator">
+          <div className="separator" hidden={pos === 0 || pos === 100}>
             <span>
               <ChevronLeft />
               <ChevronRight />
@@ -276,16 +276,23 @@ export function Compare({ cut, onPhoto, onExpand, loading, expanded = false, onF
             role="slider"
             tabIndex={0}
             aria-label="Compare original with haircut"
+            aria-valuetext={Math.round(pos) + '% original, ' + (100 - Math.round(pos)) + '% preview'}
             aria-valuenow={Math.round(pos)}
             aria-valuemin={0}
             aria-valuemax={100}
             onPointerDown={(e) => {
-              if (e.button !== 0) return
+              if (e.button !== 0 || !e.isPrimary) return
               e.currentTarget.setPointerCapture(e.pointerId)
-              move(e)
+              dragStart.current = e.clientX
+              if (e.pointerType !== 'touch') move(e)
             }}
             onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e)
+              if (!e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+              if (e.pointerType === 'touch' && Math.abs(e.clientX - dragStart.current) < 5) return
+              move(e)
+            }}
+            onPointerUp={(e) => {
+              if (e.isPrimary && e.currentTarget.hasPointerCapture(e.pointerId)) move(e)
             }}
             onKeyDown={(e) => {
               if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
@@ -303,8 +310,18 @@ export function Compare({ cut, onPhoto, onExpand, loading, expanded = false, onF
         </>
       )}
       <div className="photoLabels">
-        <span style={{ opacity: left > 14 ? 1 : 0 }}>{result ? 'Before' : 'Original'}</span>
-        {result && <span style={{ opacity: left < 86 ? 1 : 0 }}>After</span>}
+        {result ? (
+          <>
+            <button aria-pressed={left === 100} onClick={() => setPos(left === 100 ? 46 : 100)}>
+              {left === 100 ? 'Compare' : 'Before'}
+            </button>
+            <button aria-pressed={left === 0} onClick={() => setPos(left === 0 ? 46 : 0)}>
+              {left === 0 ? 'Compare' : cut.advice?.ready === false ? 'Goal' : 'After'}
+            </button>
+          </>
+        ) : (
+          <span>Original</span>
+        )}
       </div>
       {!expanded && (
         <div className="imageActions">
@@ -313,18 +330,22 @@ export function Compare({ cut, onPhoto, onExpand, loading, expanded = false, onF
             Change photo
           </button>
           <div className="group">
-            <button className="whiteIcon" title="Adjust fit" aria-label="Adjust fit" onClick={onFit}>
-              <SlidersHorizontal />
-            </button>
-            <button
-              className="whiteIcon"
-              title="Download preview"
-              aria-label="Download preview"
-              disabled={!result}
-              onClick={() => download(result, 'CutSync-' + cut.style.id + '.png')}
-            >
-              <Download />
-            </button>
+            {result && (
+              <>
+                <button className="whiteIcon" title="Adjust fit" aria-label="Adjust fit" onClick={onFit}>
+                  <SlidersHorizontal />
+                </button>
+                <button
+                  className="whiteIcon"
+                  title="Download preview"
+                  aria-label="Download preview"
+                  disabled={!result}
+                  onClick={() => download(result, 'CutSync-' + cut.style.id + '.png')}
+                >
+                  <Download />
+                </button>
+              </>
+            )}
             <button
               className="whiteIcon"
               title="Full screen"
@@ -396,40 +417,92 @@ export function Fit({ cut, close, apply, loading, error }) {
     </Dialog>
   )
 }
-export function Recommendation({ cut, config, close, choose }) {
+export function Recommendation({ cut, config, close, choose, connect, changeHair }) {
   const [pref, setPref] = useState('Surprise me'),
     [result, setResult] = useState(null),
+    [preview, setPreview] = useState(null),
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(''),
     [cloud, setCloud] = useState(false)
-  const rec = result && styles.find((s) => s.name === result.style)
+  const task = useRef(null)
+  useEffect(() => () => task.current?.abort(), [])
+  const hair = hairProfile(cut.hair)
+  const candidates = shortlist(hair, pref, cut.shape)
+
+  function back() {
+    task.current?.abort()
+    setResult(null)
+    setPreview(null)
+    setErr('')
+  }
+  async function fitRecommendation(style, signal) {
+    setErr('')
+    try {
+      const fitted =
+        currentPreview(cut, style, pref) ||
+        (await renderPreview(
+          cut.source,
+          style,
+          defaultFit,
+          signal,
+          guidance(hair, style, pref).original,
+        ))
+      if (!signal.aborted) setPreview(fitted)
+    } catch (e) {
+      if (!signal.aborted) setErr(e.message)
+    }
+  }
   async function go() {
+    task.current = new AbortController()
+    const { signal } = task.current
     setBusy(true)
     setErr('')
     try {
-      const source = await inline(cut.source)
+      if (!candidates.length) throw Error('Please check your top length first.')
+      let opinion
       if (cloud) {
+        const source = await inline(cut.source, signal)
         const small = async (src) => resize(await loadImage(src), 800, 'image/jpeg')
-        setResult(
-          await request(
-            'recommend',
-            {
-              source: await small(source),
-              reference: cut.style.id === 'custom' ? await small(cut.style.src) : undefined,
-              preference: pref,
-              styles: styles.map((s) => s.name),
-            },
-            config.key,
-          ),
-        )
-      } else {
-        const { shape } = await request('analyze', { source })
-        setResult(picks(shape, pref))
+        opinion = await request(
+          'recommend',
+          {
+            source: await small(source),
+            reference: cut.style?.id === 'custom' ? await small(cut.style.src) : undefined,
+            preference: pref,
+            hair,
+            styles: candidates.map((s) => s.name),
+          },
+          config.key,
+          signal,
+        ).catch((e) => {
+          if (e.message?.startsWith('[STYLE_NOT_ALLOWED]')) return null
+          throw e
+        })
       }
+      if (signal.aborted) return
+      const approved = candidates.find((s) => s.name === opinion?.style)
+      const style = approved || candidates[0]
+      const advice = guidance(hair, style, pref)
+      // The provider can choose a viable style, never override the length
+      // or coverage limits of the local plan.
+      advice.style = style.name
+      advice.observations = []
+      if (cloud && !approved)
+        advice.observations.push('Sarvam’s pick didn’t fit your hair. Monty used a local match instead.')
+      if (approved && !advice.original && opinion.reason) advice.observations.push(opinion.reason)
+      if (advice.original && hair.density === 'light')
+        advice.observations.push('Your original photo keeps your actual coverage visible.')
+      if (advice.original && hair.density === 'unknown' && hair.length !== 'buzz')
+        advice.observations.push(
+          'Showing your original photo. Confirm your coverage to preview a different cut.',
+        )
+      if (advice.plan.note) advice.observations.push(advice.plan.note)
+      setResult({ advice, style })
+      fitRecommendation(style, signal)
     } catch (e) {
-      setErr(e.message)
+      if (!signal.aborted) setErr(e.message)
     } finally {
-      setBusy(false)
+      if (!signal.aborted) setBusy(false)
     }
   }
   return (
@@ -439,57 +512,93 @@ export function Recommendation({ cut, config, close, choose }) {
           <div className="fitPreview">
             <img src={cut.source} alt="Portrait to analyse" />
             <div>
-              <h3>{cut.source.startsWith('/') ? 'Sample model' : 'Your portrait'}</h3>
+              <h3>{cut.source === demo ? 'Sample model' : 'Your portrait'}</h3>
               <p className="muted">
                 {cloud
-                  ? 'Sarvam will consider your visible hair texture, face shape and preferences.'
-                  : 'Get a starting suggestion from a local face-shape estimate and your styling preference.'}
+                  ? 'Sarvam will choose from the cuts that fit your hair today.'
+                  : 'Check your hair below. Monty will match your goal to the length and coverage you have.'}
               </p>
             </div>
           </div>
+          <HairProfile compact {...{ cut, changeHair }} disabled={busy} />
           <h4>What matters most?</h4>
           <div className="pills">
             {['Surprise me', 'Low upkeep', 'More volume', 'Keep it long'].map((p) => (
-              <button className={p === pref ? 'on' : ''} key={p} onClick={() => setPref(p)}>
+              <button
+                className={p === pref ? 'on' : ''}
+                key={p}
+                disabled={busy}
+                onClick={() => setPref(p)}
+              >
                 {p}
               </button>
             ))}
           </div>
-          {config.enabled && (
+          {config.enabled ? (
             <label className="row switchLabel">
-              Send photo{cut.style.id === 'custom' ? 's' : ''} to Sarvam for analysis
-              <input type="checkbox" checked={cloud} onChange={(e) => setCloud(e.target.checked)} />
+              Send photo{cut.style?.id === 'custom' ? 's' : ''} to Sarvam for analysis
+              <input
+                type="checkbox"
+                checked={cloud}
+                disabled={busy}
+                onChange={(e) => setCloud(e.target.checked)}
+              />
             </label>
+          ) : (
+            <button className="textBtn connectAnalysis" onClick={connect} disabled={busy}>
+              Connect Sarvam for a second opinion <ArrowRight />
+            </button>
           )}
           {err && <Info>{err}</Info>}
-          <button className="primary wide" disabled={busy} onClick={go}>
+          <button className="primary wide" disabled={busy || !candidates.length} onClick={go}>
             <Sparkles />
             {busy ? 'Analysing…' : 'Suggest a style'}
           </button>
         </>
       ) : (
         <>
-          <div className="fitPreview">
-            <img src={rec?.src} alt="Suggested haircut" />
-            <div>
-              <h3>{result.style}</h3>
-              <p className="muted">{result.reason}</p>
-            </div>
-          </div>
+          <RecommendationShow
+            {...{ config, connect, preview }}
+            result={result.advice}
+            source={cut.source}
+            fitting={!preview && !err}
+            preference={pref}
+          />
           <div className="pills">
-            <span>{result.shape} · estimate</span>
-            {result.texture && <span>{result.texture}</span>}
+            {Object.entries(hair)
+              .filter(([, v]) => v !== 'unknown')
+              .map(([key, v]) => (
+                <span key={key}>
+                  {hairFields[key][1][v]}
+                  {key === 'density' && v !== 'light' ? ' coverage' : ''}
+                </span>
+              ))}
           </div>
-          {result.observations?.map((s, i) => (
+          {result.advice.observations?.map((s, i) => (
             <p className="muted" key={i}>
               {s}
             </p>
           ))}
+          {err && (
+            <>
+              <Info>{err}</Info>
+              <button
+                className="textBtn"
+                onClick={() => fitRecommendation(result.style, task.current.signal)}
+              >
+                <RotateCcw /> Retry preview
+              </button>
+            </>
+          )}
           <div className="btns">
-            <button className="outline" onClick={() => setResult(null)}>
+            <button className="outline" onClick={back}>
               Back
             </button>
-            <button className="primary fill" onClick={() => choose(rec)}>
+            <button
+              className="primary fill"
+              disabled={!preview}
+              onClick={() => choose(result.style, preview, pref)}
+            >
               Try this cut <ArrowRight />
             </button>
           </div>

@@ -6,6 +6,7 @@ node_modules/
 __pycache__/
 *.pyc
 dist/
+dist-pages/
 test-results/
 *.log
 .DS_Store

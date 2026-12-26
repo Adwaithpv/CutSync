@@ -16,7 +16,7 @@ const python =
   process.env.CUTSYNC_PYTHON ||
   path.resolve('.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
 const app = express()
-const actions = ['consult', 'transcribe', 'speak', 'recommend', 'translate']
+const actions = ['consult', 'transcribe', 'speak', 'recommend', 'translate', 'hair-opinion']
 let engine,
   ended = false,
   issue = '',
@@ -84,7 +84,7 @@ app.post('/api/:action', async (req, res) => {
       const { resolveSocial } = await import('./social.mjs')
       return res.json(await resolveSocial(req.body?.url))
     }
-    if (['analyze', 'transfer'].includes(action)) {
+    if (['analyze', 'transfer', 'hair-scan'].includes(action)) {
       if (!(await ready())) {
         for (let i = 0; !issue && i < 25; i++) {
           await pause(350)

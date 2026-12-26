@@ -1,6 +1,28 @@
 # CutSync
 
+[Open the live salon](https://adwaithpv.github.io/CutSync/)
+
 CutSync turns a haircut reference into a preview and a bilingual plan that a customer and barber can review on one device. It includes a local photo engine, a 12-cut library, a before-and-after slider, a saved-cuts gallery and optional Sarvam services for a two-way consultation.
+
+## Use the website
+
+Choose **Use sample photo** to explore the salon immediately, or take or upload a front-facing photo. The first personal try-on downloads roughly 32 MB of models and WebAssembly. Use a current browser with WebGL enabled. Photos are processed on the device by default. **Saved cuts** stays in this browser profile, so a local installation and the website have separate collections.
+
+The public build uses MediaPipe and Canvas for analysis, three-angle scans, hair transfer and face checks. Its results can differ from the Python and OpenCV version. Public social links can be saved with the plan. For a try-on from a Pin or Reel, add a screenshot or choose a frame from a saved video.
+
+Sarvam is optional. To use it on the website, go to **Settings → Use Sarvam AI**, enter your own key and save. These requests go directly to Sarvam and may use credits. Refreshing the page clears the key.
+
+### Publish changes
+
+The Pages workflow tests and builds pushes to `main` and deploys only `dist-pages/`. On a fork, select **GitHub Actions** under **Settings → Pages**. To verify the browser build from the project directory with Node 22 and Chrome installed, run the following commands.
+
+```sh
+npm ci
+npm run build:pages
+npm run test:pages
+```
+
+The last command serves the build temporarily under a subdirectory and tests it with the bundled portraits. To check the published CutSync site, run `npm run test:pages -- --live`.
 
 ## Launch on Windows
 
@@ -19,29 +41,80 @@ npm start
 
 Use `npm run dev` for hot reload during development. For manual installs without uv, the setup script looks for CPython 3.12. The studio uses loopback port 4811 and the worker uses 4812. For a different pair, set PORT and VISION_PORT in a local .env and run npm start. The launcher and browser tests use the default port. The app is designed for a single local user. The mobile layout does not make a laptop's loopback address accessible to a phone.
 
+## Inside Monty’s Hair Saloon
+
+CutSync opens inside a neighbourhood barbershop in 1994. The shop fills the screen. The camera, styles, preview and barber plan share a floating window beside the customer. Scroll inside it for more tools.
+
+- Drag the dotted grip to move the window. Double-click it or press Home while the grip is focused to return it beside the chair. Arrow keys move it in small steps.
+- Use the minus button to hide the window without losing your cut. The button at the right enlarges it. Press Escape to leave the enlarged view.
+- On phones, the window opens below the faces. Swipe the handle up for more space or down to return to the shop.
+
+- Move the pointer across the shop or drag across it to change the camera angle slightly. Use the magnifying glass to switch between the wide and close-up views. Tap the TV to switch between cricket and a test card.
+- The pause button at the top stops the shop animation. The scene also honours your system preference for reduced motion. On browsers without WebGL 2, the shop plays a short render of the same scene. Camera movement and zoom require live rendering.
+- Turn **Salon Radio** on at the speaker knob. Drag the radio dial to change volume. The music is an original instrumental, *Afternoon at Monty’s*. The radio starts off and pauses while Monty speaks, during microphone use and when the tab is hidden.
+- The people and chair use Three.js. The barber reaches with jointed arms, opens and closes the shears and lifts a comb over the customer's hair. The seated character turns, blinks and breathes. This scene uses two fictional studio characters. Taking a photo personalises the preview and hair advice in the console. It does not put your face on the 3D customer.
+
+The interior and counter are photographic layers. Each character has a 3D face built around 468 landmarks, a synthetic portrait texture, moving eyelids, a sculpted hair volume and loose strands. The hands change their grip as the blades move. The renderer uses the depth of the moving surfaces to shade the spaces between the fingers, fabric and face. Smaller screens use fewer lighting samples. The camera stays near the front, and close-ups can still reveal seams around the clothing, jaw and hands.
+
 ## A first walkthrough
 
-1. Drag the dividing line on the sample model and try **Curtains**. Select **Change photo** to choose a selfie or use the camera. Show the whole head against a plain wall, with both eyes visible. Use photos you have permission to process.
-2. Use **Add a reference** for a Pin, Instagram Reel, photo, screenshot or video. Use the sliders icon to change size, position or colour matching. **Face protection** reports the checked pixel count. You can download the preview as a PNG. A low-resolution sample photo can look soft at high zoom.
-3. **Find my style** uses a local face-shape estimate and a preference. With Sarvam enabled, opt in to send the photo for a second opinion. 
-4. Select **Create barber plan**. A catalogue cut has an editable starting plan. A custom reference is compared with library outlines. An uncertain match starts with conservative defaults. Review the sides and hairline in **Edit plan**. Use **Angle** for a supplementary side or rear image.
-5. Set different languages for the two participants. Select **Discuss a change** and choose “Neeche se zero kar dete hain”. When the plan says no skin fade, the warning shows the conflict. Use **Keep plan** or explicitly approve a change. Enter precise measurements manually after confirming what should be cut off and what should remain.
-6. In **Agree on cut**, confirm separately for both people. Review sides, fringe and neckline in turn. A plan edit restarts these checks. Attach an optional photo of the finished cut. Save the cut or print a bilingual card using **Print or save PDF**.
-7. Reopen or delete a saved cut in **Saved cuts**. Save before refreshing, switching to a new look or replacing a photo. Local saves use IndexedDB in this browser profile for this URL. Changing browsers or ports will show a different collection. Clearing site data removes these saves. Downloaded files are separate.
+1. **Photo.** Select **Take a photo** for a mirrored camera with a framing guide or **Upload photo** for a JPG, PNG or WebP up to 24 MB. You can also drop or paste an image here. Keep your whole head in frame. Choose **Scan my hair** to add a side view and a top view, or **Enter manually** to continue with just your front photo. **Use sample photo** lets you explore without a camera or a personal photo.
+2. **Style.** Review **Your hair today**. You can edit all four details here or scan again. **For you** shows cuts that pass those checks. Use **Find my style** for a personal pick or **Add a reference** for a Pin, Instagram Reel, screenshot or video.
+3. **Preview.** Drag the divider or tap **Before** and **After**. Tap **Compare** to return to the split view. The sliders button lets you adjust size, position and colour matching. **Face protection** reports the checked pixel count. Download the preview as a PNG, choose **Change style** to try another, or select **Create barber plan** when you like it.
+4. **Barber plan.** Set the customer and barber languages. Have Monty explain the cut or tap any instruction to edit it. Review suggested settings from a custom reference together. **Angle** adds a side or rear image. For a consultation, select **Discuss a change** and try “Neeche se zero kar dete hain”. A warning flags the conflict with a no-skin-fade plan. Keep the plan or explicitly approve a change. Confirm measurements together.
+5. In **Agree on cut**, confirm separately for both people. Review sides, fringe and neckline in turn. Editing the plan restarts these checks. Add an optional **Final photo** and save the cut or print a bilingual card using **Print or save PDF**.
+
+Use the numbered steps to return to a previous screen without losing the current preview. Canceling a replacement photo leaves your last cut intact. Confirming a different portrait starts a new cut. Choosing a different style creates a new plan. Save any cut you want to keep before making these changes or refreshing the tab.
+
+**Saved cuts** reopens photos and plans directly. Local saves use IndexedDB in this browser profile for this URL. Changing browsers or ports shows a different collection. Clearing site data removes these saves. Downloaded files are separate.
+
+## Scan my hair
+
+Monty reuses the front photo. Keep your hair dry and loose, in even light. Use three current photos of the same haircut. The scan checks framing and repeated images but does not verify identity.
+
+1. Turn to either side to show a temple, one ear and the outline at the back. Take or upload a side photo.
+2. Tilt your head forward so the camera can see your hairline and crown. Take or upload a top photo. The three-second timer gives you time to get into position. Tap either thumbnail to replace that view.
+3. Select **Analyse hair**. Monty estimates usable length at the front, length at the sides, visible texture and coverage on top. Correct any estimate and tap **Use these details** to update the shortlist. Your manual corrections carry over when scanning the same portrait again. **Reset to photo estimates** clears those corrections in the review.
+
+The default scan runs on this computer. Even with Sarvam enabled, the three photos go to Sarvam only if you opt in to a second opinion for this scan. That can use credits. If the two estimates disagree, Monty favours less length and coverage and leaves conflicting textures **Unsure**. If the provider fails, you can review the local results.
+
+The side and top scan photos are temporary. Leaving the scan discards them from the app. Saving a cut can keep your front photo and accepted hair details. Photos added separately as barber references are saved with the plan. To try all three views without using personal photos, select **Use sample photo**, then **Scan my hair** on the Style screen.
+
+## What can I get today?
+
+With the front photo alone the local engine checks the outline of the top and sides. Texture and coverage start at **Unsure**. The three-view scan uses visible patterns and how much scalp shows through on top. A part, glare, styling products, curl shrinkage or low contrast can skew these estimates. Photos cannot measure exact length, strand density or hair health. If the length is unclear, check how far the front reaches when dry and loose. Use the shortest usable length if the front and crown differ. The app leaves out looks that depend on missing information.
+
+The filters describe the pictured cuts. A close buzz allows an edge tidy-up today. A centre part needs a longer front and length at the temples. The high quiff needs a front that can sweep up and full coverage. Monty considers your goal and estimated face shape after eliminating unsuitable looks. If you opt into Sarvam, the app sends your current hair details, the eligible style names and your photo for a second opinion. CutSync checks the choice against the shortlist.
+
+**All**, **Short**, **Medium** and **Long** include inspiration. Look for labels like **Grow first** or **Check texture**. The preview explains the limiting factors. When a reference needs growth or cannot be verified, the barber plan starts with a conservative tidy-up and opens on your original photo. Maintenance recommendations and cuts for light or uncertain coverage also use the original photo so a fuller overlay cannot imply new growth. Changing your hair details updates the shortlist and pauses access to your previous plan. Use **Undo hair changes** to restore it, or choose a cut again to replace it. Save any plan you want to keep first.
+
+Monty adds instructions for the selected profile, such as preserving temple length, checking a curl after it dries or avoiding thinning shears. Preset instructions work in English, Hindi, Kannada and Tamil locally. Edited notes are shown in the original English unless you use connected translation.
+
+## Meet Monty
+
+Tap Monty’s illustrated card on the preview screen to open **Monty’s cut guide**. Each library style has a short explanation, a styling tip and a question for the barber. Choose **Listen** for English playback with a compatible local voice. With Sarvam enabled, select a language for translation and Bulbul playback. For an uploaded reference, a matching silhouette can suggest a guide. Check the details with your barber.
+
+Choose **Find my style → Suggest a style** for Monty’s personal pick. Your portrait stays visible while the style is fitted locally. **Your preview** shows the result on your photo. **Hear recommendation** explains the choice. **Try this cut** uses the same fit in Preview and Barber plan, keeping the style reference separate. If a fit fails, **Retry preview** repeats only the local fitting. The initial estimate runs locally. Sending a photo for a second opinion requires an explicit opt-in with Sarvam connected.
+
+Previously saved cuts keep their original preview and instructions. For a fresh recommendation from an older save, return to **Style** and check your hair details. **Adjust fit → Apply changes** rerenders an existing overlay with the current engine. Maintenance plans use the unchanged photo and have no overlay to adjust.
+
+In **Barber plan**, set the barber’s language, then open **Monty’s cut map → Explain full cut**. Monty points to the top, sides, skin fade, fringe and neckline while reading the current instructions. An extra note follows if available in that language. Each numbered marker selects an area. Choose **This part** to replay a single instruction. **Pause**, **Resume** and **Stop** control narration. Exploring the map leaves the cut and approvals unchanged. The diagram illustrates locations across styles and does not track landmarks on your photo.
+
+Choose **Connect Sarvam** to use Bulbul. Monty’s mouth follows the volume of the returned audio clip. When Sarvam is off, playback uses installed device voices with approximate mouth movements. If the device lacks the barber’s voice, **Preview in English** tries a local English voice for this walkthrough without changing the saved languages. Monty follows your system’s reduced-motion setting.
 
 ## Pinterest and Instagram
 
-1. Copy the link from the share menu on an individual Pin, Instagram Reel or post. Paste it in **Add a reference** or directly into the studio. Use **Load preview** to request the public cover, or **Add link only** to keep a link for the barber without requesting a cover.
+1. Copy the link from the share menu on an individual Pin, Instagram Reel or post. Paste it in **Add a reference** or directly into the Style, Preview or Barber plan screen. Use **Add link only** to keep the link for the barber. The local installation also supports **Load preview** to request a public cover.
 2. If the post has no usable public cover, leave the link in the field and paste a screenshot or select a saved video you have permission to use. The app can read JPG, PNG, WebP and browser-supported video, including H.264 MP4 and WebM. Video files must be under 300 MB. Select a clear frame using the timeline and fine adjustments. Use **Crop** to drag a rectangle around a single person.
-3. Choose **Try on this cut** to fit a front view and start a new editable plan, or **Add to plan only** to keep an angle or inspiration photo without replacing the current preview. If a fit fails, you can still attach the image. Review the references in either the studio or barber mode. Select **Save cut** to persist up to six references and their source links per cut. Open a thumbnail to edit or remove an attachment. Removing the attachment leaves the fitted preview unchanged.
+3. Choose **Try on this cut** to fit a front view and start a new editable plan, or **Add to plan only** to keep an angle or inspiration photo without replacing the current preview. If a fit fails, you can still attach the image. Review the references on the Style, Preview or Barber plan screen. Select **Save cut** to persist up to six references and their source links per cut. Open a thumbnail to edit or remove an attachment. Removing the attachment leaves the fitted preview unchanged.
 
 Loading a preview sends a request for the cleaned public URL to the platform and, if available, its image host. It never uses your account or login cookies. Some links, especially Reels, expose no cover. The importer does not download videos from links. Videos you choose are decoded in your browser. Only the selected frame and its timestamp can be attached. As with other references, only opt into cloud analysis for photos you are allowed to send to Sarvam. Source links may appear on printed plans.
 
 ## Enable Sarvam
 
-Click **Connect Sarvam**, enable the switch, enter a [Sarvam API key](https://dashboard.sarvam.ai/) and save. The tab holds the key in memory. For a private server-side key, copy .env.example to .env, fill in SARVAM_API_KEY, restart and enable Sarvam in the interface. The setting indicates an enabled connection, not a verified account balance. Never put the key in a public file, client build or repository.
+Use the **Settings** gear or **Connect Sarvam** in Monty’s player. Enable **Use Sarvam AI**, enter a [Sarvam API key](https://dashboard.sarvam.ai/) and save. The tab holds the key in memory. For a private server-side key, copy .env.example to .env, fill in SARVAM_API_KEY, restart and enable Sarvam in the interface. The setting indicates an enabled connection, not a verified account balance. Never put the key in a public file, client build or repository.
 
-**Local mode** supports the camera, mask-based transfer, fitting, approximate recommendations, plan editing, fixed instructions and checkpoints in English, Hindi, Kannada and Tamil. Typed change detection recognises a limited set of English, Hindi and Hinglish phrases. Playback requires a local browser voice in the chosen language.
+**Local mode** supports the camera, three-view scan, mask-based transfer, fitting, approximate recommendations, plan editing, fixed instructions and checkpoints in English, Hindi, Kannada and Tamil. Typed change detection recognises a limited set of English, Hindi and Hinglish phrases. Playback requires a local browser voice in the chosen language.
 
 **Connected mode** adds Sarvam 105B, Prism, Saaras v4, Bulbul v3, Mayura, Sarvam Translate and Gemma 4 via Token Factory. It enables recorded speech, free-form translation, plan updates and independent conflict checks, and adds Telugu, Malayalam, Bengali and Marathi to the language selectors. Numbers and ambiguous proposals require confirmation. If Prism fails the UI reports the remaining 105B check. Voice output uses Sarvam when enabled. See [the service guide](server/SARVAM.md) for data flow and a live test.
 
@@ -49,11 +122,11 @@ No Sarvam key ships with this build. The browser integration suite uses simulate
 
 ## Privacy and limitations
 
-- Input photos are decoded into a working image up to 1280 pixels on the long edge. Transfer and face checking run on the computer, using MediaPipe and OpenCV. Uploaded photos are held in session memory unless you save them. Saved photos are accessible to anyone using this browser profile.
+- Input photos are decoded into a working image up to 1280 pixels on the long edge. Transfer and face checking run on your device. Uploaded photos are held in session memory unless you save them. Saved photos are accessible to anyone using this browser profile.
 - Connected mode sends requested recordings, consultation text, relevant plan details and translations to Sarvam. The photo recommendation flow needs its own consent before sending photos. Sarvam calls may cost credits. Play audio only when both people agree.
 - The preview uses actual reference hair texture and geometric alignment. It is a 2D composite. It cannot infer the unseen back of a head or recreate hidden skin exactly. A radically shorter cut, obstructed head, different angle, highly textured background or overlap around the ears may leave visible seams. The zero-change check compares only the protected central face region against the working photo. Hairline, forehead and ears are outside that check. A matching outline cannot establish a clipper guard, hair texture or real barber result.
-- The sample portraits are synthetic studio images. Catalogue previews were computed with the same local transfer engine as uploads. Reference photography for real clients and shipping or publishing a hosted version require appropriate permissions. This build has no shared accounts or public deployment.
-- See [vision notes](vision/README.md) for algorithms, model provenance, verification and reproduction. The included model notices are in vision/models. The interface uses React, Vite, Lucide, Manrope and Bricolage Grotesque. Consult the corresponding package licences before redistributing dependencies.
+- The sample portraits are synthetic studio images. Catalogue previews were computed with the Python transfer engine. Only use client photos you have permission to process. CutSync has no shared accounts.
+- See [vision notes](vision/README.md) for algorithms, model provenance, verification and reproduction. The included model notices are in vision/models. The interface uses React, Vite, Lucide, Fraunces, Manrope and Bricolage Grotesque. Monty’s animated character is drawn and rigged in SVG. The original mascot concept and illustrated profile use AI-generated artwork created for CutSync. Consult the corresponding package licences before redistributing dependencies.
 
 ## Verification and maintenance
 
@@ -65,7 +138,6 @@ npm run test:ui
 .venv/Scripts/python.exe -m vision.smoke_test
 ```
 
-On Linux or macOS use `.venv/bin/python`. The standalone vision smoke test starts its own loopback worker. The browser suite uses an isolated profile with bundled portraits, fake camera and microphone streams, and local provider fixtures. It writes only test evidence to test-results. The script tests rendering, upload, fit, PNG download, recommendation, bilingual review, explicit approvals, progress, persistence, printing and deletion.
+On Linux or macOS use `.venv/bin/python`. The standalone vision smoke test starts its own loopback worker. The browser suite uses an isolated profile with bundled portraits, fake camera and microphone streams, and local provider fixtures. It writes only test evidence to test-results. The suite tests rendering, upload, fit, PNG download, recommendation, speech controls, mouth movement, Hindi narration order, map markers, bilingual review, explicit approvals, progress, persistence, printing and deletion.
 
 If the photo engine is unavailable, close any duplicate CutSync instance, run `npm run setup`, then restart. If the library changed, run `python -m vision.build_silhouettes` and `python -m vision.build_samples` in the virtual environment, followed by `npm run build`. Do not distribute .env, .venv, node_modules, private photos or personal test data.
-

@@ -1,0 +1,1442 @@
+/* Guided studio */
+:root {
+  --bar-height: 73px;
+  --flow-width: min(90%, 1140px);
+}
+body {
+  padding-bottom: 0;
+}
+main h1[tabindex='-1']:focus {
+  outline: 0;
+}
+.flowBar {
+  width: min(92%, 1370px);
+  margin: auto;
+  height: calc(var(--bar-height) - 7px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.flowBar .brand {
+  font-size: 32px;
+  letter-spacing: -0.045em;
+}
+.flowBar .brand img {
+  width: 34px;
+}
+.barTools,
+.savedAccess,
+.progressRail,
+.progressRail button,
+.progressRail button span,
+.savedAccess small {
+  display: flex;
+  align-items: center;
+}
+.barTools {
+  justify-self: end;
+  gap: 20px;
+  grid-column: 3;
+}
+.savedAccess {
+  font-size: 14px;
+  color: var(--paper);
+  font-weight: 710;
+  gap: 8px;
+  min-height: 42px;
+}
+.savedAccess small {
+  font-size: 12px;
+  background: var(--gold);
+  padding: 1px 6px;
+  border-radius: 20px;
+  color: var(--ink);
+}
+.savedAccess svg {
+  height: 18px;
+  width: 18px;
+}
+.savedAccess:hover,
+.flowBar .settings:hover {
+  color: var(--gold);
+  background: none;
+}
+.flowBar .settings {
+  border: 1px solid #ffffff59;
+  width: 35px;
+  height: 35px;
+}
+.flowBar .settings svg {
+  width: 18px;
+  height: 18px;
+}
+.flowBar .settings i {
+  background: #79f2b8;
+  border-color: var(--ink);
+}
+.progressRail {
+  gap: clamp(8px, 1vw, 16px);
+  justify-content: center;
+}
+.progressRail button {
+  gap: 8px;
+  flex: none;
+  color: #fffdf5;
+  white-space: nowrap;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+.progressRail button span {
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  justify-content: center;
+  border: 1px solid #a8afbd;
+  font-size: 13px;
+  font-weight: 760;
+}
+.progressRail button:disabled {
+  color: #c0c6d0;
+  opacity: 1;
+}
+.progressRail button[aria-current],
+.progressRail button:enabled:hover {
+  color: var(--gold);
+  font-weight: 800;
+}
+.progressRail button[aria-current] span,
+.progressRail button:enabled:hover span {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.progressRail button.complete span {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.progressRail button svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+.progressRail i {
+  height: 1px;
+  width: clamp(22px, 3.6vw, 57px);
+  background: #59677a;
+}
+.progressRail i.traced {
+  background: var(--gold);
+}
+.flowBar button:focus-visible {
+  outline-color: white;
+}
+.flowPage {
+  width: var(--flow-width);
+  margin: 0 auto 40px;
+}
+.connectAnalysis {
+  margin-top: 17px;
+  color: var(--deep);
+  font-size: 13px;
+}
+.flowPage .headline {
+  margin: clamp(24px, 4vh, 45px) 0 clamp(20px, 3.1vh, 32px);
+}
+.flowPage .headline h1 {
+  font-size: clamp(40px, 4vw, 54px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flowPage,
+  .welcome,
+  .reviewFrame,
+  .handoff {
+    animation: enterStudio 0.29s cubic-bezier(0.21, 0.8, 0.22, 1) both;
+  }
+  @keyframes enterStudio {
+    from {
+      opacity: 0.3;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.photoStep {
+  min-height: calc(100svh - var(--bar-height));
+  display: grid;
+  align-items: center;
+  margin-bottom: 0;
+  padding: 36px 0 max(45px, 8vh);
+  width: min(90%, 1130px);
+}
+.welcome,
+.reviewFrame {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  align-items: center;
+  gap: 4%;
+  min-width: 0;
+}
+.welcomeCopy {
+  padding: 0 0 0 4%;
+}
+.photoStep .headline {
+  margin: 0;
+}
+.welcome .headline h1 {
+  font-size: clamp(64px, 6.2vw, 85px);
+  font-weight: 820;
+  line-height: 1.01;
+  letter-spacing: -0.05em;
+  max-width: 5.3em;
+  text-wrap: balance;
+}
+.welcome .headline em {
+  color: #d73b27;
+  font-style: italic;
+}
+.welcome .headline em svg {
+  bottom: -0.05em;
+}
+.welcome .headline .flourish {
+  width: 0.6em;
+  height: 0.78em;
+  margin-left: 0.18em;
+}
+.lead,
+.reviewCopy > p:not(.error, .muted) {
+  font-size: clamp(16px, 1.38vw, 19px);
+  letter-spacing: -0.022em;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 26px 0 29px;
+  max-width: 24em;
+}
+.photoChoices {
+  display: flex;
+  gap: 14px;
+  max-width: 454px;
+}
+.photoChoices button,
+.keepPhoto {
+  height: 58px;
+  font-size: 16px;
+  flex: 1;
+  letter-spacing: -0.025em;
+  box-shadow: var(--hard-shadow);
+  border-width: 2px;
+  padding-inline: 12px;
+}
+.photoChoices button svg {
+  width: 23px;
+  height: 23px;
+}
+.trySample {
+  margin: 21px 0 0;
+  display: flex;
+  gap: 10px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.trySample img,
+.keepPhoto img {
+  width: 33px;
+  height: 33px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+}
+.trySample:hover {
+  color: var(--deep);
+}
+.trySample svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+  transition: transform 0.2s;
+}
+.trySample:hover svg {
+  transform: translateX(4px);
+}
+.photoPrivate {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  margin: clamp(21px, 4vh, 39px) 0 0;
+  max-width: 460px;
+  line-height: 1.5;
+}
+.photoPrivate svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+.keepPhoto {
+  margin: 0 0 15px;
+  background: var(--gold);
+  color: var(--ink);
+  border: var(--keyline);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 454px;
+}
+.keepPhoto:hover {
+  background: #ffdf8e;
+}
+.photoStep .error {
+  max-width: 460px;
+}
+.dropCurtain {
+  position: fixed;
+  inset: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  align-items: center;
+  justify-content: center;
+  background: #fffdf5ed;
+  z-index: 50;
+  border: 2px dashed var(--ink);
+  border-radius: 30px;
+  pointer-events: none;
+  font: 780 27px var(--poster);
+}
+.dropCurtain svg {
+  width: 52px;
+  height: 52px;
+}
+.portraitArt {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 600/535;
+  width: 100%;
+  container-type: inline-size;
+  user-select: none;
+}
+.burstInk {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.photoPaper {
+  position: absolute;
+  width: 54%;
+  padding: 2.1% 2.1% 7%;
+  border: 2.5px solid var(--ink);
+  border-radius: 3%;
+  background: var(--paper);
+  box-shadow: 0.75cqw 0.83cqw var(--ink);
+}
+.photoPaper img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 3%;
+  border: 1.6px solid var(--ink);
+}
+.behindPrint {
+  right: 12%;
+  top: 15%;
+  transform: rotate(12deg);
+  background: #b7d4ee;
+}
+.keyPrint {
+  left: 15.5%;
+  top: 10%;
+  transform: rotate(-8deg);
+}
+.portraitWindow {
+  position: relative;
+}
+.portraitWindow svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.paperTape {
+  position: absolute;
+  left: 27%;
+  width: 46%;
+  top: -4.8%;
+  height: 10%;
+  transform: rotate(4deg);
+  background: repeating-linear-gradient(
+    118deg,
+    #e34732de 0 5.5%,
+    #fff5dbe0 5.6% 11%,
+    #3668a0e6 11.1% 16.6%,
+    #fff5dbe0 16.7% 22.2%
+  );
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    98% 17%,
+    100% 36%,
+    98% 55%,
+    100% 77%,
+    98% 100%,
+    0 100%,
+    2% 82%,
+    0 66%,
+    2% 46%,
+    0 29%,
+    2% 15%
+  );
+  filter: drop-shadow(1px 1px 0.5px #282320);
+}
+.instantCamera {
+  position: absolute;
+  width: 30%;
+  height: auto;
+  left: 3%;
+  bottom: 12%;
+  transform: rotate(-14deg);
+  filter: drop-shadow(2px 3px 0 #14243a);
+}
+.frameTip {
+  position: absolute;
+  bottom: 6%;
+  right: 2.4%;
+  width: 61%;
+  display: flex;
+  min-height: 20cqw;
+  align-items: center;
+  background: #c7e2f3;
+  border: var(--keyline);
+  border-radius: 3cqw;
+  box-shadow: 0.62cqw 0.65cqw var(--ink);
+  padding: 2.6% 3.3% 2.8% 22%;
+  isolation: isolate;
+}
+.frameTip::before {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  inset: 0;
+  background: radial-gradient(#3671a76b 0.9px, transparent 1.25px) 0 0/5px 5px;
+  mask-image: linear-gradient(90deg, #000, transparent 52%);
+  z-index: -1;
+}
+.frameTip .montyActor {
+  position: absolute;
+  left: 1.7%;
+  bottom: 0;
+  width: 32%;
+  height: auto;
+  border-radius: 0 0 0 2.9cqw;
+}
+.frameTip .kicker {
+  font-size: 1.95cqw;
+  display: block;
+  color: #273d59;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.98cqw;
+}
+.frameTip p {
+  margin: 0;
+  letter-spacing: -0.015em;
+  font-size: 2.65cqw;
+  line-height: 1.37;
+  font-weight: 730;
+}
+.reviewFrame {
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  max-width: 1010px;
+  margin: auto;
+  width: 100%;
+}
+.photoProof {
+  border: 2px solid var(--ink);
+  background: #e5ded0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--hard-shadow);
+  border-radius: 23px;
+}
+.photoProof img {
+  width: 100%;
+  object-fit: contain;
+  aspect-ratio: 1/1.08;
+  max-height: 66svh;
+}
+.photoProof .outline {
+  position: absolute;
+  bottom: 17px;
+  left: 16px;
+  border-radius: 23px;
+  min-height: 40px;
+  box-shadow: 2px 2px var(--ink);
+}
+.reviewCopy .headline h1 {
+  font-size: clamp(36px, 4vw, 51px);
+}
+.reviewCopy > p:not(.error, .muted) {
+  margin: 18px 0;
+}
+.photoChecks {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: grid;
+  gap: 12px;
+}
+.photoChecks li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 15px;
+}
+.photoChecks li svg {
+  width: 38px;
+  height: 38px;
+  background: #ffe097;
+  border: var(--keyline);
+  border-radius: 50%;
+  padding: 8px;
+}
+.reviewCopy .btns button {
+  min-height: 52px;
+}
+/* Choose one of the routes to a preview */
+.changeSource {
+  display: inline-flex;
+  gap: 10px;
+  font-size: 14px;
+  letter-spacing: -0.018em;
+  min-height: 42px;
+}
+.changeSource img {
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border: var(--keyline);
+}
+.changeSource:hover {
+  color: var(--deep);
+}
+.stylePaths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+.stylePaths button {
+  border: var(--keyline);
+  border-radius: 17px;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  text-align: left;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 15px 19px 15px 119px;
+  min-height: 97px;
+  box-shadow: var(--hard-shadow);
+}
+.stylePaths button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#41241e4a 1px, transparent 1.35px) 0 0/5px 5px;
+  mask-image: linear-gradient(90deg, black, transparent 35%);
+  border-radius: inherit;
+}
+.montyPick {
+  background: #ffdd86;
+}
+.bringIn {
+  background: #cbe3f4;
+}
+.stylePaths button > span:not(.miniPrints) {
+  display: grid;
+  gap: 4px;
+}
+.stylePaths strong {
+  font: 810 clamp(20px, 2.02vw, 26px) / 1.1 var(--poster);
+  letter-spacing: -0.05em;
+}
+.stylePaths small {
+  color: var(--ink);
+  font-weight: 610;
+  font-size: 14px;
+}
+.stylePaths button > svg:last-child {
+  width: 32px;
+  height: 32px;
+  background: var(--paper);
+  border-radius: 50%;
+  border: var(--keyline);
+  padding: 5px;
+}
+.stylePaths button:hover > svg:last-child {
+  background: var(--ink);
+  color: white;
+}
+.stylePaths button:hover {
+  transform: translateY(-2px);
+}
+.montyPick .montyActor {
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  width: 92px;
+  height: auto;
+  border-bottom-left-radius: 11px;
+}
+.miniPrints {
+  position: absolute;
+  left: 22px;
+  bottom: 13%;
+  width: 70px;
+  height: 75%;
+}
+.miniPrints i,
+.miniPrints img {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  border: 1.5px solid var(--ink);
+  padding: 4px 4px 10px;
+  width: 88%;
+  height: 100%;
+  object-fit: cover;
+  transform: rotate(-13deg);
+  border-radius: 5px;
+}
+.miniPrints img {
+  background: var(--paper);
+  transform: rotate(9deg) translateX(10px);
+}
+.miniPrints svg {
+  position: absolute;
+  right: -13px;
+  bottom: -3px;
+  background: var(--gold);
+  width: 27px;
+  height: 27px;
+  border: 1.5px solid var(--ink);
+  padding: 4px;
+  border-radius: 7px;
+}
+.galleryHead,
+.galleryHead > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.galleryHead {
+  justify-content: space-between;
+  margin: 28px 0 18px;
+}
+.galleryHead h2 {
+  font-size: 27px;
+}
+.galleryHead button {
+  border: 1.4px solid #b5afa1;
+  border-radius: 40px;
+  font-size: 14px;
+  min-height: 37px;
+  padding: 4px 18px;
+  background: var(--paper);
+}
+.galleryHead button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.galleryHead button:hover {
+  border-color: var(--ink);
+}
+.looks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 17px;
+}
+.looks .tile {
+  width: 100%;
+  min-width: 0;
+  border-radius: 16px;
+  margin: 0;
+  position: relative;
+}
+.looks .tile span {
+  width: 100%;
+  display: block;
+  aspect-ratio: 0.93;
+  border: 1.5px solid var(--ink);
+  position: relative;
+}
+.looks .tile strong,
+.looks .tile.selected strong {
+  font-size: clamp(14px, 1.2vw, 17px);
+  bottom: 13px;
+  left: 13px;
+  right: 7px;
+  font-weight: 800;
+}
+.looks .tile:hover span {
+  box-shadow: var(--hard-shadow);
+}
+.styleStep .refStrip {
+  margin: 20px 0;
+}
+/* Confirm the look */
+.previewStep {
+  max-width: min(1070px, max(940px, 125vh));
+}
+.changeStyle {
+  box-shadow: 2px 2px 0 var(--ink);
+  border-radius: 30px;
+  min-height: 42px;
+  font-size: 14px;
+}
+.previewLayout {
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  gap: clamp(30px, 4vw, 65px);
+  align-items: center;
+}
+.previewInfo,
+.compareStage {
+  min-width: 0;
+}
+.compareStage .compare {
+  border: 2px solid var(--ink);
+  border-radius: 23px;
+  box-shadow: var(--hard-shadow);
+  aspect-ratio: 1/1.02;
+}
+.previewInfo > .guideTeaser {
+  min-height: 125px;
+  --portrait: 128px;
+}
+.previewInfo .previewSummary {
+  margin: clamp(18px, 3.7vh, 34px) 0 24px;
+}
+.previewSummary h2 {
+  font-size: 24px;
+  margin-bottom: 14px;
+}
+.previewSummary dl {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.previewSummary dl > div {
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.previewSummary dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.previewSummary dd {
+  font-weight: 800;
+  margin: 0;
+}
+.previewSummary p {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.decision {
+  display: flex;
+  gap: 13px;
+  margin-top: 20px;
+}
+.decision button {
+  min-height: 55px;
+  font-size: 16px;
+}
+.decision .saveIcon {
+  width: 54px;
+  padding-inline: 0;
+}
+.decision .saveIcon svg {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 1040px) {
+  .progressRail {
+    gap: 8px;
+  }
+  .progressRail i {
+    width: 22px;
+  }
+  .flowBar {
+    width: 94%;
+  }
+  .progressRail button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .barTools {
+    gap: 12px;
+  }
+  .savedAccess {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .flowBar .brand {
+    font-size: 28px;
+  }
+  .welcomeCopy {
+    padding-left: 0;
+  }
+  .photoChoices button {
+    font-size: 14px;
+    gap: 7px;
+    padding-inline: 6px;
+  }
+  .reviewFrame {
+    gap: 5%;
+  }
+  .stylePaths button {
+    padding-left: 94px;
+    padding-right: 12px;
+  }
+  .montyPick .montyActor {
+    left: 5px;
+    width: 82px;
+  }
+  .miniPrints {
+    width: 56px;
+    left: 11px;
+    bottom: 17%;
+    height: 67%;
+  }
+  .stylePaths small {
+    font-size: 13px;
+  }
+  .looks {
+    gap: 14px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .looks .tile span {
+    aspect-ratio: 1.12;
+  }
+  .previewInfo > .guideTeaser {
+    --portrait: 98px;
+    min-height: 100px;
+  }
+  .previewInfo > .guideTeaser .blurb {
+    font-size: 13px;
+  }
+  .previewSummary dl > div {
+    padding: 9px 0;
+  }
+  .compareStage .compare {
+    aspect-ratio: 0.89;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .flowBar {
+    grid-template-columns: auto 1fr auto;
+  }
+  .progressRail {
+    gap: 6px;
+  }
+  .progressRail i {
+    width: 14px;
+  }
+  .progressRail button span {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .flowBar .brand {
+    font-size: 25px;
+  }
+  .flowBar .brand img {
+    width: 27px;
+  }
+  .barTools {
+    gap: 8px;
+  }
+  .savedAccess svg {
+    display: none;
+  }
+  .welcome .headline h1 {
+    font-size: 58px;
+  }
+  .photoChoices {
+    flex-direction: column;
+    gap: 11px;
+  }
+  .photoChoices button {
+    min-height: 48px;
+  }
+  .frameTip {
+    width: 76%;
+    bottom: 1%;
+  }
+  .frameTip .montyActor {
+    width: 26%;
+  }
+  .frameTip .kicker {
+    font-size: 2.4cqw;
+  }
+  .frameTip p {
+    font-size: 3.2cqw;
+  }
+  .instantCamera {
+    bottom: 18%;
+    left: -2%;
+    width: 29%;
+  }
+  .previewInfo > .guideTeaser {
+    --portrait: 88px;
+    padding-left: 100px;
+  }
+  .previewInfo .montyText strong {
+    font-size: 20px;
+  }
+  .previewInfo .previewSummary {
+    margin: 20px 0;
+  }
+  .stylePaths button {
+    gap: 6px;
+  }
+  .stylePaths button > svg:last-child {
+    width: 27px;
+    height: 27px;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --bar-height: 120px;
+    --flow-width: min(calc(100% - 34px), 540px);
+  }
+  .flowBar {
+    display: flex;
+    justify-content: space-between;
+    height: 55px;
+    width: var(--flow-width);
+  }
+  .flowBar .brand {
+    font-size: 26px;
+  }
+  .flowBar .brand img {
+    width: 28px;
+  }
+  .barTools {
+    gap: 15px;
+  }
+  .barTools .savedAccess {
+    font-size: 13px;
+  }
+  .barTools .settings {
+    width: 32px;
+    height: 32px;
+  }
+  .progressRail {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: var(--flow-width);
+    gap: 6px;
+    justify-content: space-between;
+    height: 49px;
+    padding-top: 4px;
+  }
+  .progressRail button,
+  .progressRail button:disabled {
+    font-size: 12px;
+    color: #65707a;
+    gap: 4px;
+    letter-spacing: -0.035em;
+  }
+  .progressRail button span {
+    height: 21px;
+    width: 21px;
+    font-size: 11px;
+    border-color: #aca99d;
+  }
+  .progressRail button[aria-current],
+  .progressRail button:enabled:hover,
+  .progressRail .complete {
+    color: var(--ink);
+  }
+  .progressRail button[aria-current] span,
+  .progressRail button:enabled:hover span {
+    color: white;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .progressRail button.complete span {
+    border-color: var(--ink);
+    background: var(--gold);
+  }
+  .progressRail button:not(:disabled, .complete, [aria-current]) {
+    color: var(--ink);
+  }
+  .progressRail i {
+    flex: 1;
+    width: 0;
+    background: #bcb9ac;
+  }
+  .progressRail i.traced {
+    background: var(--ink);
+  }
+  .flowBar .progressRail button:focus-visible {
+    outline-color: #2862be;
+  }
+  .flowHeader:has(.progressRail) {
+    margin-bottom: 60px;
+  }
+  .flowPage {
+    margin-bottom: 26px;
+  }
+  .flowPage .headline {
+    margin: 12px 0 19px;
+    gap: 6px;
+  }
+  .flowPage .headline h1 {
+    font-size: clamp(28px, 7.8vw, 41px);
+  }
+  .flowPage .flourish {
+    margin-left: 0.12em;
+  }
+  .photoStep {
+    margin-bottom: 0;
+    padding: 10px 0 24px;
+  }
+  .welcome,
+  .reviewFrame {
+    grid-template-columns: 100%;
+    gap: 0;
+  }
+  .portraitArt {
+    grid-row: 1;
+    width: min(98%, 42svh, 414px);
+    margin: 0 auto 7px;
+  }
+  .welcomeCopy {
+    text-align: center;
+  }
+  .welcome .headline {
+    margin: 0 0 13px;
+    justify-content: center;
+  }
+  .welcome .headline h1 {
+    max-width: none;
+    font-size: clamp(32px, 8.55vw, 46px);
+    line-height: 1.15;
+    letter-spacing: -0.052em;
+  }
+  .welcome .lead {
+    font-size: 15px;
+    line-height: 1.48;
+    margin: 0 auto 21px;
+    max-width: 24em;
+  }
+  .photoChoices {
+    gap: 10px;
+    max-width: 445px;
+    margin: auto;
+  }
+  .photoChoices button,
+  .keepPhoto {
+    height: 51px;
+    gap: 8px;
+    font-size: 14px;
+    border-width: 1.6px;
+  }
+  .photoChoices button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .keepPhoto {
+    max-width: 445px;
+    margin: 0 auto 12px;
+  }
+  .trySample {
+    margin: 15px auto 0;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .trySample img {
+    height: 30px;
+    width: 30px;
+  }
+  .photoPrivate {
+    margin: 19px auto 0;
+    font-size: 11.5px;
+    max-width: 28em;
+    justify-content: center;
+    gap: 5px;
+    display: block;
+  }
+  .photoPrivate svg {
+    height: 14px;
+    width: 14px;
+    margin: 0 6px 2px 0;
+  }
+  .frameTip {
+    width: 68%;
+    right: 0;
+    bottom: 4%;
+    border-radius: 4cqw;
+    padding: 3% 2.7% 3.4% 22.5%;
+  }
+  .frameTip .montyActor {
+    width: 30%;
+  }
+  .frameTip .kicker {
+    font-size: 2.65cqw;
+  }
+  .frameTip p {
+    font-size: 3.35cqw;
+    line-height: 1.27;
+  }
+  .photoPaper {
+    border-width: 1.7px;
+  }
+  .instantCamera {
+    width: 28%;
+    left: 0;
+    bottom: 14%;
+  }
+  .reviewFrame {
+    max-width: 428px;
+  }
+  .reviewCopy .headline {
+    margin: 21px 0 10px;
+  }
+  .reviewCopy > p:not(.error, .muted) {
+    font-size: 14px;
+    margin: 0 0 12px;
+  }
+  .reviewCopy .btns {
+    margin-top: 16px;
+  }
+  .reviewCopy .btns button {
+    min-height: 47px;
+    padding-inline: 13px;
+    font-size: 14px;
+  }
+  .photoProof {
+    width: 100%;
+    margin: auto;
+    max-width: 41svh;
+    border-radius: 17px;
+  }
+  .photoProof img {
+    max-height: 39svh;
+    aspect-ratio: 1;
+  }
+  .photoProof .outline {
+    font-size: 12px;
+    min-height: 35px;
+    padding: 6px 10px;
+    bottom: 11px;
+    left: 11px;
+  }
+  .photoProof .outline svg {
+    width: 16px;
+    height: 16px;
+  }
+  .photoChecks {
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .photoChecks li {
+    font-size: 13px;
+    gap: 9px;
+  }
+  .photoChecks li svg {
+    height: 27px;
+    width: 27px;
+    padding: 5px;
+  }
+  .changeSource {
+    font-size: 12px;
+    gap: 6px;
+    min-height: 35px;
+  }
+  .changeSource img {
+    width: 31px;
+    height: 31px;
+  }
+  .stylePaths {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    margin: 22px 0;
+  }
+  .stylePaths button {
+    min-height: 71px;
+    padding: 10px 13px 10px 83px;
+    border-radius: 14px;
+  }
+  .stylePaths strong {
+    font-size: 20px;
+  }
+  .stylePaths small {
+    font-size: 12px;
+  }
+  .montyPick .montyActor {
+    width: 65px;
+    left: 8px;
+  }
+  .stylePaths button > svg:last-child {
+    height: 27px;
+    width: 27px;
+    padding: 4px;
+  }
+  .miniPrints {
+    width: 49px;
+    height: 73%;
+    bottom: 14%;
+    left: 13px;
+  }
+  .miniPrints i,
+  .miniPrints img {
+    padding: 3px 3px 6px;
+  }
+  .miniPrints svg {
+    width: 21px;
+    height: 21px;
+    right: -9px;
+    padding: 3px;
+    border-radius: 5px;
+  }
+  .galleryHead {
+    margin: 25px 0 16px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .galleryHead h2 {
+    font-size: 22px;
+  }
+  .galleryHead > div {
+    width: 100%;
+    gap: 7px;
+  }
+  .galleryHead button {
+    min-height: 35px;
+    padding: 4px 10px;
+    font-size: 13px;
+    flex: 1;
+  }
+  .looks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .looks .tile span {
+    aspect-ratio: 0.84;
+  }
+  .looks .tile {
+    border-radius: 12px;
+  }
+  .looks .tile strong,
+  .looks .tile.selected strong {
+    font-size: clamp(11.4px, 3.15vw, 14px);
+    bottom: 9px;
+    left: 7px;
+    right: 3px;
+  }
+  .looks .tile img {
+    object-position: 50% 12%;
+  }
+  .previewStep {
+    margin-bottom: 0;
+  }
+  .previewLayout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .previewInfo {
+    display: contents;
+  }
+  .compareStage,
+  .decision,
+  .previewInfo > .refStrip,
+  .previewSummary {
+    width: 100%;
+  }
+  .compareStage .compare {
+    aspect-ratio: 1.06;
+    max-height: 48svh;
+    border-radius: 19px;
+  }
+  .compareStage .underPic {
+    padding: 11px 2px 0;
+    font-size: 12px;
+  }
+  .changeStyle {
+    font-size: 12px;
+    min-height: 35px;
+    padding: 6px 11px;
+    gap: 5px;
+  }
+  .changeStyle svg {
+    width: 16px;
+    height: 16px;
+  }
+  .previewInfo > .guideTeaser {
+    --portrait: 84px;
+    margin-top: 21px;
+    min-height: 90px;
+    padding: 10px 10px 10px 94px;
+  }
+  .previewInfo > .guideTeaser .blurb {
+    display: block;
+    font-size: 12px;
+  }
+  .previewInfo .montyText strong {
+    font-size: 20px;
+  }
+  .previewInfo .previewSummary {
+    margin: 22px 0 0;
+  }
+  .previewSummary h2 {
+    font-size: 21px;
+  }
+  .previewSummary dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .previewSummary dl > div {
+    display: block;
+    padding: 8px 0;
+  }
+  .previewSummary dl dt {
+    font-size: 12px;
+  }
+  .previewSummary dl dd {
+    font-size: 14px;
+  }
+  .decision {
+    position: sticky;
+    bottom: 0;
+    order: 5;
+    z-index: 4;
+    margin: 7px 0 0;
+    padding: 13px 0 calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    box-shadow: 0 -10px 12px -7px #fbf6e9;
+  }
+  .decision button {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .decision .saveIcon {
+    width: 49px;
+  }
+  .toast {
+    bottom: calc(25px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 370px) {
+  :root {
+    --flow-width: calc(100% - 26px);
+  }
+  .flowBar .brand {
+    font-size: 24px;
+  }
+  .barTools {
+    gap: 10px;
+  }
+  .barTools .savedAccess {
+    font-size: 12px;
+  }
+  .progressRail {
+    gap: 3px;
+  }
+  .progressRail button,
+  .progressRail button:disabled {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .progressRail button span {
+    height: 18px;
+    width: 18px;
+  }
+  .flowPage .headline h1 {
+    font-size: 26px;
+  }
+  .welcome .headline h1 {
+    font-size: 29px;
+  }
+  .welcome .lead {
+    font-size: 14px;
+  }
+  .photoChoices button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .looks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .looks .tile span {
+    aspect-ratio: 1.03;
+  }
+  .previewInfo > .guideTeaser {
+    padding-left: 79px;
+    --portrait: 72px;
+  }
+  .previewInfo > .guideTeaser .blurb {
+    font-size: 11.5px;
+  }
+  .previewInfo .montyText strong {
+    font-size: 17px;
+  }
+  .stylePaths button {
+    padding-left: 74px;
+    gap: 6px;
+  }
+  .stylePaths small {
+    font-size: 11px;
+  }
+  .changeSource {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .changeSource img {
+    width: 25px;
+    height: 25px;
+  }
+}
+@media (max-width: 760px) and (max-height: 730px) {
+  .photoStep {
+    padding-top: 0;
+  }
+  .portraitArt {
+    width: min(96%, 40svh);
+  }
+  .welcome .lead {
+    margin-bottom: 16px;
+  }
+  .trySample {
+    margin-top: 12px;
+  }
+  .photoPrivate {
+    margin-top: 12px;
+  }
+}
+@media print {
+  .flowHeader {
+    display: none !important;
+  }
+}

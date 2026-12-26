@@ -1,4 +1,5 @@
 """Refresh the small reference-mask index when changing public/styles."""
+import json
 import numpy as np
 
 from .build_samples import STYLES, read
@@ -19,6 +20,10 @@ def main():
     if not samples:
         raise RuntimeError("No sample portraits found.")
     np.savez_compressed(INDEX, **samples)
+    INDEX.with_suffix('.json').write_text(
+        json.dumps({k: mask.ravel().tolist() for k, mask in samples.items()}, separators=(',', ':')),
+        encoding='utf-8',
+    )
     print(f"Saved {len(samples)} mask templates to {INDEX.name}")
 
 

@@ -1,0 +1,492 @@
+/* One artboard for the speaking character, the reference and the accessible targets. */
+.monty > .montyActor {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke-width: 0;
+}
+.monty {
+  width: calc(var(--portrait) * 0.94);
+  left: 10px;
+}
+.guideTeaser .monty,
+.guideHeader .monty {
+  border-radius: 0 0 0 11px;
+  overflow: hidden;
+}
+.montyActor {
+  pointer-events: none;
+  stroke-width: 0;
+  isolation: isolate;
+}
+dialog:has(.walkthrough) {
+  width: min(96vw, 570px);
+}
+dialog:has(.recommendShow) {
+  width: min(96vw, 512px);
+}
+dialog:has(.walkthrough) .dialogInner {
+  padding: 20px 23px;
+}
+dialog:has(.walkthrough) header {
+  margin: 0 0 15px;
+}
+.montyScene {
+  width: 100%;
+  aspect-ratio: 600/290;
+  isolation: isolate;
+  border: var(--keyline);
+  overflow: hidden;
+  border-radius: 18px;
+  position: relative;
+  background: #ffdf87;
+}
+.montyScene:before,
+.montyScene:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.montyScene:before {
+  inset: 0;
+  background: repeating-conic-gradient(from -6deg at 20% 90%, #fff2bb80 0 9deg, transparent 9deg 18deg);
+}
+.montyScene:after {
+  left: 44%;
+  width: 80%;
+  height: 161%;
+  top: -12%;
+  border-radius: 65% 0 0 0;
+  background:
+    radial-gradient(#577a942f 1px, transparent 1.2px) 0 0/5px 5px,
+    #d7e7ee;
+  transform: rotate(-12deg);
+}
+.montyScene .glint {
+  position: absolute;
+  display: block;
+  width: 4%;
+  height: 12%;
+  left: 37%;
+  top: 17%;
+  transform: rotate(12deg);
+  background: var(--ink);
+  clip-path: polygon(
+    50% 0,
+    58% 32%,
+    70% 45%,
+    100% 50%,
+    70% 55%,
+    58% 68%,
+    50% 100%,
+    42% 68%,
+    30% 55%,
+    0 50%,
+    30% 45%,
+    42% 32%
+  );
+}
+.montyScene .glint.second {
+  top: 9%;
+  left: 42%;
+  width: 2.7%;
+  height: 8%;
+  background: #e94123;
+}
+.montyScene .montyActor {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+.montyScene .profilePrint {
+  position: absolute;
+  width: 48%;
+  left: 50.5%;
+  top: 2.07%;
+  pointer-events: none;
+}
+.montyScene .stylePrint {
+  position: absolute;
+  top: 7%;
+  bottom: 7%;
+  left: 57%;
+  width: 36%;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 1.15%;
+  border-radius: 10px;
+  box-shadow: 3px 3px var(--ink);
+  transform: rotate(4deg);
+}
+.stylePrint img {
+  display: block;
+  object-fit: contain;
+  background: #e9e5de;
+  border-radius: 4px;
+  width: 100%;
+  height: 100%;
+}
+.stylePrint [role='status'] {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  font-size: clamp(10px, 2.7vw, 12px);
+  font-weight: 750;
+}
+.stylePrint [role='status'] svg {
+  width: 1em;
+  height: 1em;
+}
+.areaPin,
+.montyScene .areaPin:active {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  height: 28px;
+  width: 28px;
+  border: 1.6px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.6px var(--paper);
+  font: 800 13px var(--sans);
+  background: var(--paper);
+}
+.areaPin[aria-pressed='true'],
+.montyScene .areaPin:active {
+  background: var(--deep);
+  color: white;
+}
+.areaPin:hover {
+  border-color: var(--deep);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.areaPin[aria-pressed='true']:before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid #fff7dc;
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .montyScene[data-state='playing'] .areaPin[aria-pressed='true']:before {
+    animation: beacon 1.32s ease-out infinite;
+  }
+  @keyframes beacon {
+    0% {
+      transform: scale(0.85);
+      opacity: 1;
+    }
+    90%,
+    100% {
+      transform: scale(1.4);
+      opacity: 0;
+    }
+  }
+  .montyScene .glint {
+    animation: glimmer 3s ease-in-out infinite;
+  }
+  .montyScene .glint.second {
+    animation-delay: 0.55s;
+  }
+  @keyframes glimmer {
+    0%,
+    100% {
+      transform: rotate(9deg) scale(0.74);
+    }
+    52% {
+      transform: rotate(23deg) scale(1.06);
+    }
+  }
+}
+.areaTabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 15px 0 12px;
+}
+.areaTabs button {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--paper);
+  font-size: 13px;
+  padding: 8px 7px;
+  flex: 1;
+  white-space: nowrap;
+}
+.areaTabs button:hover {
+  border-color: var(--ink);
+}
+.areaTabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.walkthrough .mapDetail {
+  margin: 12px 0;
+  min-height: 84px;
+  align-items: start;
+  padding: 13px 15px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mapDetail .partCount {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 800;
+  color: #743b1a;
+  margin-top: 2px;
+}
+.walkthrough .mapDetail p {
+  font-size: 14px;
+  line-height: 1.48;
+}
+.spokenCaption {
+  padding: 1px 0 0;
+  overflow-wrap: anywhere;
+  min-height: 69px;
+}
+.spokenCaption .mapWords:first-child {
+  font-weight: 720;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.spokenCaption p {
+  margin: 0 0 5px;
+}
+.stepTools {
+  padding: 13px 0 0;
+  margin-top: 8px;
+  border-top: 1px dashed #b6b3a9;
+}
+.stepTools .textBtn {
+  font-size: 14px;
+  gap: 7px;
+  padding: 4px 0;
+}
+.montyPlayer {
+  margin: 11px 0;
+}
+.transport {
+  display: flex;
+  gap: 12px;
+}
+.transport button svg {
+  width: 19px;
+  height: 19px;
+}
+.narrationStatus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 22px;
+}
+.narrationStatus span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.narrationStatus .textBtn {
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.miniPlayer {
+  margin: 0;
+}
+.miniPlayer .transport {
+  gap: 6px;
+}
+.miniPlayer .transport button {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 12px;
+  gap: 6px;
+  border-radius: 28px;
+  box-shadow: none;
+}
+.miniPlayer .transport svg {
+  width: 16px;
+}
+.guideActions {
+  flex-wrap: wrap;
+}
+.guideActions:has(.miniPlayer .error) {
+  align-items: start;
+}
+.recHeading {
+  margin-top: 16px;
+}
+.recHeading h3 {
+  font-family: var(--poster);
+  font-size: 24px;
+  letter-spacing: -0.045em;
+  margin-top: 2px;
+}
+.recLang {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.recLang select {
+  border-color: var(--ink);
+  font-size: 14px;
+  padding: 6px;
+  cursor: pointer;
+}
+.recommendShow > p {
+  margin: 9px 0 13px;
+  font-size: 14px;
+}
+.recommendShow .transport .primary {
+  background: var(--gold);
+  color: var(--ink);
+  min-height: 43px;
+}
+.recommendShow .transport .primary:hover {
+  background: #ffe096;
+}
+.recommendShow .transport .outline {
+  min-height: 43px;
+}
+.recommendShow + .pills {
+  padding-top: 11px;
+  border-top: 1px dashed #bbb1a0;
+}
+.recommendShow + .pills span {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+@media (max-width: 550px) {
+  dialog:has(.walkthrough),
+  dialog:has(.recommendShow) {
+    width: min(94vw, 480px);
+  }
+  dialog:has(.walkthrough) .dialogInner,
+  dialog:has(.recommendShow) .dialogInner {
+    padding: 17px;
+  }
+  .areaPin,
+  .montyScene .areaPin:active {
+    width: 23px;
+    height: 23px;
+    font-size: 11px;
+  }
+  .walkthrough .areaTabs {
+    gap: 4px;
+    margin: 12px 0 10px;
+  }
+  .areaTabs button {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  .walkthrough .mapDetail {
+    min-height: 80px;
+    padding: 10px 12px;
+    margin: 11px 0;
+    gap: 5px;
+  }
+  .walkthrough .mapDetail p {
+    font-size: 13px;
+  }
+  .transport {
+    gap: 8px;
+  }
+  .transport button {
+    padding-inline: 10px;
+    min-height: 45px;
+    font-size: 13px;
+    gap: 7px;
+  }
+  .narrationStatus,
+  .narrationStatus .textBtn {
+    font-size: 11.5px;
+  }
+  .montyScene {
+    border-radius: 13px;
+  }
+  .recLang svg {
+    display: none;
+  }
+  .recHeading h3 {
+    font-size: 21px;
+  }
+  .recLang select {
+    max-width: 104px;
+  }
+  .guideTeaser .monty {
+    left: 6px;
+  }
+  .stepTools .textBtn {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .areaPin,
+  .montyScene .areaPin:active {
+    width: 20px;
+    height: 20px;
+  }
+  .areaTabs button {
+    font-size: 11px;
+    padding: 8px 4px;
+  }
+  .transport button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .narrationStatus,
+  .narrationStatus .textBtn {
+    font-size: 11px;
+  }
+}
+@media (max-height: 735px) and (min-width: 551px) {
+  dialog:has(.walkthrough) {
+    width: 490px;
+  }
+  dialog:has(.walkthrough) .dialogInner {
+    padding: 15px 20px;
+  }
+  .walkthrough .areaTabs {
+    margin: 9px 0;
+  }
+  .walkthrough .mapDetail {
+    min-height: 0;
+    padding: 8px 12px;
+    margin: 8px 0;
+  }
+  .walkthrough .spokenCaption {
+    min-height: 54px;
+  }
+  .walkthrough .stepTools {
+    padding-top: 6px;
+    margin-top: 4px;
+  }
+  .walkthrough .montyPlayer {
+    margin: 7px 0;
+  }
+  .narrationStatus {
+    margin-top: 7px;
+  }
+}

@@ -1,0 +1,232 @@
+dialog:has(.selfieCamera) {
+  width: min(92vw, 466px);
+  max-height: 94dvh;
+}
+
+.selfieCamera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+
+.selfieFrame {
+  position: relative;
+  width: min(100%, max(165px, 94dvh - 260px));
+  aspect-ratio: 1;
+  justify-self: center;
+  border: 2px solid var(--ink);
+  border-radius: 19px;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.selfieFrame video,
+.selfieTarget,
+.selfieLoading {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.selfieFrame video {
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.selfieLoading,
+.selfieIssue {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 14px;
+  padding: 20px;
+  font-weight: 700;
+}
+
+.selfieLoading {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.selfieLoading svg {
+  width: 32px;
+  height: 32px;
+  color: var(--gold);
+}
+
+.selfieIssue {
+  background: #ffe6a1;
+  border-radius: 16px;
+  padding-block: 26px;
+}
+
+.selfieIssue svg {
+  width: 38px;
+  height: 38px;
+}
+
+.selfieHint {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 14px;
+  line-height: 1.48;
+}
+
+.selfieHint svg {
+  width: 25px;
+  height: 25px;
+  fill: var(--gold);
+}
+
+.selfieControls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 11px;
+}
+
+.selfieControls button {
+  padding-inline: 8px;
+  gap: 7px;
+}
+
+.angleCamera {
+  gap: 12px;
+}
+
+.angleCamera .selfieFrame {
+  width: min(100%, max(158px, 94dvh - 315px));
+}
+
+.angleCamera .selfieTarget {
+  filter: drop-shadow(0 1px 1.5px rgba(9, 22, 41, 0.6));
+}
+
+.angleCamera .angleMarks {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.angleCamera .flipGuide {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 33px;
+  white-space: nowrap;
+  padding: 4px 12px;
+  gap: 7px;
+  background: var(--ink);
+  color: white;
+  border: 1px solid var(--paper);
+  border-radius: 30px;
+  font-size: 12px;
+}
+
+.selfieCount:not(:empty) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--hard-shadow);
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 10vh, 85px);
+  aspect-ratio: 1;
+  font: 850 clamp(31px, 5.7vh, 46px) var(--poster);
+  pointer-events: none;
+}
+
+.angleOptions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.angleOptions button {
+  min-height: 38px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.angleOptions button[aria-pressed] {
+  background: var(--paper);
+  border-radius: 99px;
+  padding-inline: 12px;
+  border: 1.4px solid var(--ink);
+}
+
+.angleOptions button[aria-pressed='true'] {
+  background: var(--gold);
+}
+
+.angleOptions button svg,
+.angleCamera .flipGuide svg {
+  width: 17px;
+  height: 17px;
+}
+
+.angleCamera .selfieHint svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 400px) {
+  .selfieControls button,
+  .selfieHint {
+    font-size: 13px;
+  }
+  .selfieControls button svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+@media (max-height: 490px) and (min-width: 540px) {
+  dialog:has(.selfieCamera) {
+    width: min(94vw, 610px);
+  }
+  dialog:has(.selfieCamera) .dialogInner {
+    padding: 14px 20px 18px;
+  }
+  dialog:has(.selfieCamera) header {
+    margin-bottom: 10px;
+  }
+  .selfieCamera:has(.selfieFrame) {
+    grid-template-columns: 2fr 3fr;
+    align-items: center;
+    row-gap: 7px;
+  }
+  .selfieFrame {
+    grid-row: 1 / 3;
+    width: min(100%, 94dvh - 92px);
+  }
+  .selfieHint {
+    align-self: end;
+    margin-bottom: 6px;
+  }
+  .selfieControls {
+    align-self: start;
+    gap: 8px;
+  }
+  .selfieControls button {
+    font-size: 13px;
+  }
+  .angleCamera .selfieFrame {
+    grid-row: 1 / 4;
+    width: min(100%, 94dvh - 92px);
+  }
+  .angleCamera .selfieHint {
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+}

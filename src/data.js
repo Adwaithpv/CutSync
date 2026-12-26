@@ -1,3 +1,5 @@
+import { asset, hosted } from './runtime.js'
+
 export const styles = [
   [
     'crop',
@@ -128,7 +130,7 @@ export const styles = [
   neck,
   length,
   detail,
-  src: '/styles/' + id + '.png',
+  src: asset('styles/' + id + '.png'),
 }))
 
 export const customStyle = {
@@ -168,28 +170,6 @@ export const langs = {
   'mr-IN': 'मराठी',
 }
 export const nativeLangs = Object.keys(langs).slice(0, 4)
-export function picks(shape, preference) {
-  const shapeMatches = {
-    Oval: 'crop',
-    Heart: 'curtains',
-    Oblong: 'waves',
-    Round: 'quiff',
-    Square: 'ivy',
-  }
-  const id =
-    { 'Low upkeep': 'buzz', 'Keep it long': 'wolf', 'More volume': 'quiff' }[preference] ||
-    shapeMatches[shape] ||
-    'crop'
-  const style = styles.find((s) => s.id === id)
-  return {
-    shape,
-    style: style.name,
-    reason: style.detail,
-    observations: [
-      'This is a starting point. Ask your barber how the shape will work with your own hair texture.',
-    ],
-  }
-}
 export function download(url, filename) {
   const a = document.createElement('a')
   a.download = filename
@@ -198,7 +178,20 @@ export function download(url, filename) {
   a.click()
   a.remove()
 }
-export async function request(action, data, key) {
+export async function request(action, data, key, signal) {
+  if (hosted) {
+    signal?.throwIfAborted()
+    if (action === 'analyze' || action === 'transfer') {
+      const { browserVision } = await import('./browserVision.js')
+      return browserVision(action, data, signal)
+    }
+    if (action === 'hair-scan') {
+      const { browserScan } = await import('./browserScan.js')
+      return browserScan(data, signal)
+    }
+    const { browserSarvam } = await import('./browserSarvam.js')
+    return browserSarvam(action, data, key, signal)
+  }
   const r = await fetch('/api/' + action, {
     method: 'POST',
     headers: {
@@ -207,7 +200,10 @@ export async function request(action, data, key) {
       ...(key ? { 'X-Sarvam-Key': key } : {}),
     },
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(100000),
+    signal:
+      signal && AbortSignal.any
+        ? AbortSignal.any([signal, AbortSignal.timeout(100000)])
+        : signal || AbortSignal.timeout(100000),
   })
   const body = await r
     .json()
@@ -222,9 +218,9 @@ export const readFile = (file) =>
     r.onerror = () => reject(Error('File could not be read.'))
     r.readAsDataURL(file)
   })
-export async function inline(url) {
+export async function inline(url, signal) {
   if (url.startsWith('data:')) return url
-  const res = await fetch(url)
+  const res = await fetch(url, { signal })
   if (!res.ok) throw Error('Photo unavailable.')
   return readFile(await res.blob())
 }
@@ -260,7 +256,7 @@ export function resize(im, max, fmt = 'image/png') {
 }
 export function vault(op, value) {
   return new Promise((resolve, reject) => {
-    const db = indexedDB.open('cutsync-v1', 1)
+      const db = indexedDB.open(hosted ? 'cutsync-pages-v1' : 'cutsync-v1', 1)
     db.onupgradeneeded = () => db.result.createObjectStore('looks', { keyPath: 'id' })
     db.onerror = () => reject(Error('This browser is blocking local storage.'))
     db.onsuccess = () => {

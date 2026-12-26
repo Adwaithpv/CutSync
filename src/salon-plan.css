@@ -1,0 +1,418 @@
+/* The mirror console can be narrow even on a landscape monitor.
+   Print still uses the full-width bilingual handoff sheet. */
+@media screen {
+  .studioScreen :is(main.handoff, main.saved) {
+    width: 100%;
+    margin: 0;
+    min-width: 0;
+  }
+  .studioScreen :is(.handoff, .saved) > .headline {
+    gap: 8px;
+    margin: 0 0 18px;
+  }
+  .studioScreen :is(.handoff, .saved) > .headline h1 {
+    white-space: normal;
+    font-size: clamp(21px, 6.4cqi, 35px);
+    line-height: 1.06;
+    padding-inline-end: 5px;
+  }
+  .studioScreen .handoff .headline .group.tools {
+    gap: clamp(4px, 1.6cqi, 9px);
+  }
+  .studioScreen .handoff .headline .tools .outline {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: clamp(34px, 9.2cqi, 42px);
+    min-height: 0;
+    aspect-ratio: 1;
+    height: auto;
+    padding: 0;
+  }
+  .studioScreen .handoff .headline .tools .outline svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .studioScreen .handoff .headline .tools span {
+    display: none;
+  }
+
+  .studioScreen .handoff .barberGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 4px;
+    gap: 0;
+  }
+  /* Keep the active checkpoint at the top as soon as both people agree. */
+  .studioScreen .handoff .inProgress .sheet {
+    display: contents;
+  }
+  .studioScreen .handoff .inProgress :is(.languages, .translationMessage) {
+    order: -2;
+  }
+  .studioScreen .handoff .inProgress .checkPanel {
+    order: -1;
+  }
+  .studioScreen .handoff .inProgress .mapInvite {
+    margin-top: 2px;
+  }
+
+  .studioScreen .handoff .barberVisual {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 50px;
+    gap: 12px 14px;
+    margin: 0 0 18px;
+  }
+  .studioScreen .handoff .barberVisual .cardPhoto {
+    grid-column: 1;
+    align-self: stretch;
+    height: auto;
+    min-height: 0;
+    border-radius: 15px;
+    background: #dfd5bf;
+    aspect-ratio: 1;
+    max-width: 100%;
+  }
+  .studioScreen .handoff .barberVisual .cardPhoto img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    position: absolute;
+    inset: 0;
+    object-fit: contain;
+  }
+  .studioScreen .handoff .cardPhoto > span {
+    inset: auto auto 9px 9px;
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 5px 9px;
+  }
+  .studioScreen .handoff .cardPhoto > svg {
+    width: 29px;
+    height: 29px;
+    padding: 6px;
+    right: 8px;
+    bottom: 8px;
+  }
+  .studioScreen .handoff .barberVisual .thumbs {
+    align-self: start;
+    margin: 3px;
+    gap: 10px;
+    flex-flow: column nowrap;
+  }
+  .studioScreen .handoff .barberVisual .thumbs button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 10px;
+    gap: 1px;
+  }
+  .studioScreen .handoff .thumbs button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .studioScreen .handoff .barberVisual > :is(.muted, .removeAngle, .hairNotice, .refStrip) {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .studioScreen .handoff .barberVisual .photoHeading {
+    margin: 0;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .studioScreen .handoff .barberVisual .photoHeading h2 {
+    font-size: clamp(20px, 5.2cqi, 25px);
+    line-height: 1.12;
+  }
+  .studioScreen .handoff .barberVisual .photoHeading .addBoard {
+    min-height: 28px;
+    font-size: 12px;
+    color: var(--deep);
+  }
+  .studioScreen .handoff .barberVisual > .muted {
+    margin-top: -6px;
+    font-size: 13px;
+  }
+  .studioScreen .handoff .barberVisual .hairNotice p {
+    margin: 4px 0 0;
+  }
+  .studioScreen .handoff .languages {
+    gap: 9px;
+  }
+  .studioScreen .handoff .languages .lang select {
+    padding-inline: 7px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .studioScreen .handoff .mapInvite {
+    padding: 0 10px 0 5px;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .studioScreen .handoff .mapInvite .montyActor {
+    width: clamp(52px, 17cqi, 74px);
+  }
+  .studioScreen .handoff .mapInvite strong {
+    font-size: clamp(18px, 5.6cqi, 23px);
+  }
+  .studioScreen .handoff .mapInvite > i {
+    width: 30px;
+    height: 30px;
+  }
+  .studioScreen .handoff .sheet .sectionHead {
+    margin: 18px 0 4px;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .studioScreen .handoff .sectionHead h2 {
+    font-size: clamp(20px, 5.4cqi, 25px);
+  }
+  .studioScreen .handoff .sectionHead .group {
+    gap: 7px;
+  }
+  .studioScreen .handoff .sheet .small {
+    padding: 6px 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .studioScreen .handoff .sheet .planLine {
+    padding: 10px 0;
+    grid-template-columns: clamp(80px, 21cqi, 94px) minmax(0, 1fr) 14px;
+    gap: 7px;
+    font-size: 15px;
+  }
+  .studioScreen .handoff .sheet .planLine > span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .studioScreen .handoff .sheet .planLine > div {
+    font-size: inherit;
+    overflow-wrap: anywhere;
+  }
+  .studioScreen .handoff .sheet .planLine p {
+    font-size: 13px;
+  }
+  .studioScreen .handoff .sheet .btns {
+    gap: 10px;
+  }
+  .studioScreen .handoff .sheet .btns button {
+    min-height: 46px;
+    padding: 7px 10px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .studioScreen .handoff .sheet .checkPanel {
+    padding: clamp(11px, 3.4cqi, 18px);
+    overflow-wrap: anywhere;
+  }
+  .studioScreen .handoff .sheet .checkHeader {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .studioScreen .handoff .sheet .stops {
+    flex-basis: 212px;
+    gap: 4px;
+  }
+  .studioScreen .handoff .sheet .stops li {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .studioScreen .handoff .sheet .stops li::after {
+    margin-inline: 0;
+  }
+  .studioScreen .handoff .sheet .stops span {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+  /* Wider consoles fit the title, switches and details beside the portrait. */
+  @container (min-width: 376px) {
+    .studioScreen .handoff .barberVisual {
+      grid-template-columns: min(44%, 246px) minmax(0, 1fr);
+      grid-template-rows: 1fr auto 1fr;
+      gap: 12px 18px;
+    }
+    .studioScreen .handoff .barberVisual .cardPhoto {
+      grid-row: 1 / 4;
+      align-self: start;
+      aspect-ratio: 1;
+    }
+    .studioScreen .handoff .barberVisual .photoHeading {
+      grid-area: 1 / 2;
+      align-self: end;
+      align-items: start;
+      flex-direction: column;
+      gap: 0;
+    }
+    .studioScreen .handoff .barberVisual .thumbs {
+      grid-area: 3 / 2;
+      flex-flow: row wrap;
+      gap: 9px;
+    }
+    .studioScreen .handoff .barberVisual .thumbs button {
+      width: clamp(38px, 10.2cqi, 48px);
+      height: clamp(38px, 10.2cqi, 48px);
+    }
+    .studioScreen .handoff .barberVisual > .muted {
+      grid-area: 2 / 2;
+      margin-top: -5px;
+    }
+  }
+
+  /* Saved cuts use one row per look in smaller mirrors. */
+  .studioScreen .saved .headline .outline {
+    min-height: 39px;
+    padding: 6px 12px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .studioScreen .saved .empty {
+    margin: clamp(30px, 14cqi, 76px) auto;
+  }
+  .studioScreen .saved .stack img {
+    width: clamp(70px, 25cqi, 100px);
+  }
+  .studioScreen .saved .savedGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 18px;
+    gap: 16px;
+  }
+  .studioScreen .savedGrid article {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 10px;
+    border-radius: 18px;
+    gap: 10px;
+  }
+  .studioScreen .savedGrid article .row {
+    margin: 0;
+    gap: 4px;
+    align-items: start;
+    min-width: 0;
+  }
+  .studioScreen .savedGrid article .row > div {
+    min-width: 0;
+  }
+  .studioScreen .savedGrid article h3 {
+    font-size: clamp(17px, 4cqi, 22px);
+    line-height: 1.14;
+  }
+  .studioScreen .savedGrid article .icon {
+    width: 32px;
+    height: 32px;
+  }
+  .studioScreen .savedGrid article small {
+    font-size: 12px;
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .studioScreen .savedGrid article .outline {
+    margin: 0;
+    padding: 7px;
+    gap: 6px;
+    min-height: 39px;
+    font-size: 13px;
+  }
+  .studioScreen .savedGrid article .outline svg {
+    width: 16px;
+    display: inline;
+  }
+  .studioScreen .savedGrid article:only-child {
+    grid-column: 1 / -1;
+    grid-template-columns: min(34%, 145px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+  .studioScreen .savedGrid article:only-child .savedPic {
+    grid-row: 1 / 3;
+    aspect-ratio: 1;
+    align-self: start;
+  }
+  .studioScreen .savedGrid article:only-child .savedPic img {
+    aspect-ratio: 1;
+  }
+  @container (max-width: 456px) {
+    .studioScreen .saved .savedGrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .studioScreen .savedGrid article {
+      grid-template-columns: 34% minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+    }
+    .studioScreen .savedGrid article .savedPic {
+      grid-row: 1 / 3;
+      aspect-ratio: 1;
+      align-self: start;
+    }
+    .studioScreen .savedGrid article .savedPic img {
+      aspect-ratio: 1;
+    }
+    .studioScreen .handoff .headline .flourish {
+      display: none;
+    }
+  }
+  @container (max-width: 375px) {
+    .studioScreen .saved .headline .flourish {
+      display: none;
+    }
+    .studioScreen .handoff .sheet :is(.sectionHead .group, .btns) {
+      gap: 7px;
+    }
+    .studioScreen .handoff .sheet :is(.btns button, .small) {
+      font-size: 12px;
+      padding-inline: 6px;
+      gap: 4px;
+    }
+    .studioScreen .handoff .sheet .btns button svg {
+      width: 16px;
+    }
+    .studioScreen .handoff .sheet .consultBtns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .studioScreen .handoff .sheet .consultBtns button {
+      font-size: 14px;
+    }
+    .studioScreen .handoff .mapInvite > span {
+      font-size: 12px;
+    }
+    .studioScreen .handoff .sheet .planLine {
+      grid-template-columns: minmax(0, 1fr) 14px;
+      gap: 4px;
+    }
+    .studioScreen .handoff .sheet .planLine > span {
+      color: var(--deep);
+    }
+    .studioScreen .handoff .sheet .planLine svg {
+      grid-area: 1 / 2 / 3;
+    }
+    .studioScreen .handoff .sheet .checkHeader .stops {
+      flex-basis: 100%;
+    }
+    .studioScreen .handoff .sheet .checkHeader .small {
+      padding-inline: 10px;
+    }
+  }
+  @container (max-width: 310px) {
+    .studioScreen .savedGrid article .outline svg {
+      display: none;
+    }
+    .studioScreen .savedGrid article .outline {
+      font-size: 12px;
+    }
+    .studioScreen .handoff .headline .tools .outline {
+      width: 32px;
+    }
+    .studioScreen .handoff .barberVisual {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .studioScreen .handoff .barberVisual .thumbs {
+      flex-flow: row wrap;
+    }
+    .studioScreen .handoff .languages > svg {
+      display: none;
+    }
+    .studioScreen .handoff .mapInvite > i {
+      display: none;
+    }
+  }
+}

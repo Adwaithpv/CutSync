@@ -11,11 +11,13 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
+from .hair_profile import estimate_hair
 from .silhouettes import suggest
 
 V = mp.tasks.vision
 MODELS = Path(__file__).with_name("models")
-N, WIDTH = 640, 282.
+# Leave room for hair below the ears as well as tall crowns.
+N, WIDTH = 768, 282.
 ANCHOR = np.float32([N / 2, 380])
 Y, X = np.mgrid[:N, :N].astype(np.float32)
 X = (X - ANCHOR[0]) / WIDTH
@@ -59,8 +61,11 @@ class Portrait:
     aligned: np.ndarray
     points: np.ndarray
     width: float
+    visible: np.ndarray
     hair: np.ndarray | None = None
     background: np.ndarray | None = None
+    skin: np.ndarray | None = None
+    removal: np.ndarray | None = None
 
     def to_original(self):
         return cv2.invertAffineTransform(self.matrix)
@@ -139,29 +144,41 @@ class HairStudio:
             raise PortraitError(f"Keep the full face and hair in frame in the {who}.")
         # Neutral padding avoids artificially extending hair at frame edges.
         aligned = warp(img, m, border=(175, 175, 175))
-        return Portrait(m, aligned, pts, width)
+        visible = warp(np.ones((h, w), np.uint8), m)
+        return Portrait(m, aligned, pts, width, visible)
 
     def segment(self, portrait):
-        image = as_image(portrait.aligned)
-        probs = []
-        for seg in self.segments:
-            result = seg.segment(image)
-            probs.append(result.confidence_masks[1].numpy_view().squeeze().copy())
-        # The hair specialist resolves strands. Multiclass separates face
-        # from scalp and is more reliable for very short hair and dark fades.
-        mask = probs[0] * .58 + probs[1] * .42
-        gray = cv2.cvtColor(portrait.aligned, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.
-        bg = result.confidence_masks[0].numpy_view().squeeze().copy()
-        portrait.background = cv2.ximgproc.guidedFilter(gray, bg, 7, .002)
-        mask = cv2.ximgproc.guidedFilter(gray, mask, 6, .002)
+        # Average predictions from both orientations. This reduces left/right
+        # bias at the parting and provides separate skin evidence around ears.
+        def predict(rgb):
+            image = as_image(rgb)
+            specialist = self.segments[0].segment(image)
+            hair = specialist.confidence_masks[1].numpy_view().squeeze()
+            result = self.segments[1].segment(image)
+            bg, scalp, body, face = (m.numpy_view().squeeze() for m in result.confidence_masks[:4])
+            return np.dstack((hair * .58 + scalp * .42, bg, face + body, scalp))
+
+        rgb = portrait.aligned
+        probs = .5 * (predict(rgb) + predict(rgb[:, ::-1])[:, ::-1])
+        guide = cv2.ximgproc.createGuidedFilter(rgb.astype(np.float32) / 255., 6, .003)
+        mask, portrait.background, portrait.skin, scalp = [
+            guide.filter(plane).clip(0, 1) for plane in cv2.split(probs)
+        ]
         # Keep brows, beard, shirt and background out of the reference.
-        mask *= 1 - ramp(Y, .835, .92)
+        mask *= portrait.visible * (1 - ramp(Y, 1.16, 1.32))
         mask *= 1 - (1 - ramp(abs(X), .32, .49)) * ramp(Y, -.07, .02)
         mask[portrait.protected() > 0] = 0
-        _, labels, stats, _ = cv2.connectedComponentsWithStats((mask > .14).astype(np.uint8))
-        valid = stats[:, cv2.CC_STAT_AREA] > 70
+        count, labels = cv2.connectedComponents((mask > .14).astype(np.uint8))
+        # Hysteresis: a fine strand may extend a confident scalp region,
+        # but cannot start a new island of hair underneath the ears.
+        roots = (mask > .53) & (Y < -.12) & (abs(X) < .55)
+        valid = np.bincount(labels[roots], minlength=count) >= 12
         valid[0] = False
-        portrait.hair = (mask * valid[labels]).clip(0, 1)
+        portrait.hair = mask * valid[labels]
+        # Source cleanup can also remove locks hidden behind the subject's
+        # ears. These are deliberately never pasted onto someone else's head.
+        side = (abs(X) > .36) & (abs(X) < 1.18) & (Y > -.09)
+        portrait.removal = np.maximum(portrait.hair, scalp * side * portrait.visible)
 
     def analyze(self, source):
         p = self.portrait(source, "selfie")
@@ -170,6 +187,7 @@ class HairStudio:
         note = ("Closest outline only. Check the fringe, texture and sides with your barber."
                 if closest else "No clear hairstyle match. Use the photo and choose the details manually.")
         return {"shape": p.shape_hint(), "closestStyle": closest,
+                "hair": estimate_hair(p.hair, p.visible, X, Y, WIDTH),
                 "notes": ["Estimated from the face outline. Adjust this if it looks off.", note]}
 
     def transfer(self, source, reference, keep_color, scale, dx, dy):
@@ -221,28 +239,19 @@ class HairStudio:
                 ref_rgb = match_color(ref_rgb, src_samples, ref_samples)
             else:
                 notes.append("Source hair color was unclear. Used the reference color.")
-        overlay = warp(ref_rgb, adjust, interpolation=cv2.INTER_CUBIC)
+        overlay = warp(clean_edges(ref_rgb, ref), adjust, interpolation=cv2.INTER_CUBIC)
         prob = warp(ref.hair, adjust)
         core = src.protected()
-        soft_guard = ramp(cv2.distanceTransform(1 - core, cv2.DIST_L2, 5), 0., 6.)
-        alpha = blurred(ramp(prob, .085, .69), .68) * soft_guard
+        guard_distance = cv2.distanceTransform(1 - core, cv2.DIST_L2, 5)
+        soft_guard = ramp(guard_distance, 0., 6.)
+        alpha = blurred(ramp(prob, .14, .72), .65) * soft_guard
         if np.any((Y > .27) & (abs(X) > .42) & (alpha > .82)):
             overlay, alpha = behind_ears(src, overlay, alpha)
         if np.count_nonzero(alpha > .5) < .018 * WIDTH**2:
             raise PortraitError("The hair moved outside the preview. Reset the positioning controls.")
-        # Small stray wisps outside the edited hair need a background estimate.
-        # Retain existing hair at the temples to avoid artificial gaps.
-        outline = ramp(abs(X), .49, .60)
-        # Include wisps outside the segmentation boundary. The larger feather
-        # on the silhouette keeps outlying flyaways from forming an old halo.
-        radius = np.where(outline > .6, 17, 10)
-        distance = cv2.distanceTransform((src.hair < .21).astype(np.uint8), cv2.DIST_L2, 5)
-        old = (1 - ramp(distance - radius, -4, 4)).astype(np.float32)
-        temple = ramp(abs(X), .33, .48)
-        fade_down = ramp(Y, -.46, -.29) * temple + (1 - temple) * ramp(Y, -.085, -.045)
-        old *= soft_guard * (1 - fade_down * (1 - ramp(abs(X), .61, .70)))
+        old = removal_mask(src, guard_distance, alpha)
         uncovered = old * (1 - alpha)
-        revealed = np.count_nonzero((src.hair > .35) & (uncovered > .55))
+        revealed = np.count_nonzero((src.removal > .35) & (uncovered > .55))
         if revealed > .003 * WIDTH**2:
             if revealed > .075 * WIDTH**2:
                 notes.append("Newly exposed forehead and background are approximate.")
@@ -255,6 +264,12 @@ class HairStudio:
         rgb = overlay * alpha[..., None] + filled * ((1 - alpha) * old)[..., None]
         inv = src.to_original()
         size = (w, h)
+        # Prefilter the premultiplied layers when shrinking to a small selfie.
+        # Otherwise one-pixel locks become sharper than the entire portrait.
+        if src.width < .88 * WIDTH:
+            sigma = .52 * np.sqrt((WIDTH / src.width)**2 - 1)
+            weight = blurred(weight, sigma)
+            rgb = blurred(rgb, sigma)
         back = warp(weight, inv, size).clip(0, 1)
         projected = warp(rgb, inv, size)
         out = (source * (1 - back)[..., None] + projected).round().clip(0, 255).astype(np.uint8)
@@ -269,6 +284,31 @@ class HairStudio:
         return out, protected, notes
 
 
+def clean_edges(rgb, ref):
+    """Limit colour spill from the reference wall or skin at soft edges.
+
+    Treat confident local hair as a foreground sample. Project only the
+    component of edge colour pointing towards the nearby non-hair colour
+    out of mixed pixels. Preserve highlights away from those boundaries.
+    """
+    def average(where):
+        def smooth(v):
+            return cv2.blur(v, (27, 27))
+        den = smooth(where)
+        mean = smooth(rgb * where[..., None]) / np.maximum(den, .001)[..., None]
+        return mean, den
+
+    hair, inside = average(ramp(ref.hair, .65, .93))
+    outside = (1 - ramp(ref.hair, 0., .15)) * np.maximum(ref.skin, ref.background)
+    wall, outside = average(outside * ref.visible)
+    direction = wall - hair
+    along = ((rgb - hair) * direction).sum(axis=2)
+    contrast = (direction * direction).sum(axis=2)
+    spill = (along / (contrast + 400)).clip(0., 1.)
+    spill *= ramp(np.minimum(inside, outside), .015, .13) * (1 - ramp(ref.hair, .28, .72))
+    return (rgb - direction * (.74 * spill)[..., None]).round().clip(0, 255).astype(np.uint8)
+
+
 def behind_ears(src, overlay, alpha):
     """Fill the space between a long style and the outer contour of the
     subject's ears and neck. Only affect the visible background there.
@@ -281,24 +321,30 @@ def behind_ears(src, overlay, alpha):
         edge = cv2.morphologyEx(edge[:, None], cv2.MORPH_CLOSE, np.ones((34, 1), np.uint8))
         distance = edge - pos
         inward += ramp(distance, .015, .05) * ramp(pos, .28, .36)
-    behind = inward * ramp(Y, .055, .17) * ramp(src.background, .075, .45)
-    behind *= 1 - ramp(abs(X), .603, .65)
-    behind *= 1 - ramp(Y, .75, .88)
+    # Keep the subject's ear lobes and neck in front of the new hair. Use
+    # appearance evidence, so a long lock can still fall over the upper ear.
+    behind = blurred(inward, 4) * ramp(Y, .055, .17)
+    behind *= 1 - ramp(abs(X), .65, .74)
+    behind *= 1 - ramp(Y, 1.1, 1.28)
+    foreground = ramp(src.skin, .32, .7) * ramp(Y, .01, .16)
     if not np.any(behind > .2):
         return overlay, alpha
     # For a narrow gap, extend the nearest valid strand. Defocus that
     # extension so it reads as a shadow behind the ear.
-    _, indices = cv2.distanceTransformWithLabels(
-        (~supported).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL
+    solid = (alpha > .89) & supported
+    if not solid.any():
+        return overlay, alpha
+    gap, indices = cv2.distanceTransformWithLabels(
+        (~solid).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL
     )
-    samples = overlay[supported]
-    extension = blurred(samples[indices - 1], 2.7)
-    # Narrow, partly transparent strands can pick up ear and wall tones.
-    # Keep this extrapolated strip at a shaded local hair colour.
-    shade = np.percentile(samples[::4], 48, axis=0).astype(np.uint8)
-    extension = np.minimum(extension, shade + np.minimum(255 - shade, 8))
-    rgb = mix(overlay, extension, ramp(behind, .04, .4) * (1 - alpha))
-    return rgb, np.maximum(alpha, behind)
+    samples = overlay[solid]
+    # Clamp any remaining skin contamination to a deep hair shadow. Blend
+    # across the boundary of the reference ear to avoid tracing its shape.
+    shade = np.percentile(samples[::4], 20, axis=0).astype(np.uint8)
+    extension = blurred(np.minimum(samples[indices - 1], shade), 3.8)
+    behind *= 1 - ramp(gap, 26., 56.)
+    rgb = mix(overlay, extension, ramp(behind, .04, .4) * (1 - blurred(ramp(alpha, .6, 1.), 2.2)))
+    return rgb, np.maximum(alpha, behind) * (1 - foreground)
 
 
 def match_color(image, target_rgb, origin_rgb):
@@ -307,32 +353,79 @@ def match_color(image, target_rgb, origin_rgb):
         sub = np.ascontiguousarray(samples[::max(1, len(samples) // 8192)])
         return np.median(cv2.cvtColor(sub[None], cv2.COLOR_RGB2LAB)[0], axis=0)
 
-    diff = lab_median(target_rgb) - lab_median(origin_rgb)
+    target, origin = lab_median(target_rgb), lab_median(origin_rgb)
+    diff = target - origin
     if np.max(abs(diff)) < 3:
         return image
     # Limit extrapolation at fine edges. Fully reversing a bleached blonde
     # style to black is not a physically faithful color simulation.
     shift = np.clip(diff, [-90, -30, -30], [90, 30, 30]).astype(np.float32)
     lab = cv2.cvtColor(image, cv2.COLOR_RGB2LAB).astype(np.float32)
-    lab += shift * np.float32([.82, .90, .90])
+    # Roll off correction in deep shadows. A constant Lab offset clips
+    # darker strands to black and turns neutral shadows blue on warm hair.
+    influence = ramp(lab[:, :, 0], 0., max(float(origin[0]), 10.))
+    lab += (shift * np.float32([.82, .85, .85])) * influence[..., None]
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
+def removal_mask(src, guard_distance, alpha):
+    """Remove the old silhouette and fringe shadow without painting over ears."""
+    distance = cv2.distanceTransform((src.removal < .21).astype(np.uint8), cv2.DIST_L2, 5)
+    # An abrupt transition a few pixels below curly bangs leaves the original
+    # hairline shadow visible. Taper across the forehead, stopping at the brows.
+    forehead = (1 - ramp(abs(X), .29, .47)) * ramp(Y, -.54, -.38)
+    forehead *= 1 - ramp(Y, -.13, -.045)
+    # Only soften the shadow where the new parting exposes the old fringe.
+    # A side trim alone must not smooth the middle of a visible forehead.
+    exposed = (src.hair > .20) & (alpha < .93)
+    fringe_distance = cv2.distanceTransform((~exposed).astype(np.uint8), cv2.DIST_L2, 5)
+    shadow = forehead * (1 - ramp(fringe_distance, 16., 46.))
+    outer = 1 - ramp(distance, 9, 23)
+    # A fixed-width exclusion band beside the head cuts a rectangular notch
+    # into longer hairstyles. Follow the actual visible ear and neck instead.
+    side = ramp(abs(X), .34, .48) * ramp(Y, -.41, -.21) + ramp(Y, -.11, .015)
+    side = side.clip(0, 1)
+    visible = ramp(src.skin, .12, .87)
+    cleanup = outer * (1 - side * visible)
+    # Keep short sideburns inside the cheek contour. Removing them all the
+    # way to the brows makes ears appear to float beneath a close fade.
+    temple = (1 - ramp(abs(X), .49, .535)) * ramp(Y, -.18, -.03) * (1 - ramp(Y, .08, .24))
+    cleanup *= 1 - temple
+    # Leave clearly lit, visible skin farther from the original fringe
+    # intact. This also keeps detail when just the outer silhouette changes.
+    lit = ramp(src.skin, .78, .92) * (1 - ramp(src.hair, 0., .2))
+    cleanup *= 1 - lit * ramp(distance, 3., 15.)
+    return np.maximum(cleanup, shadow) * ramp(guard_distance, .5, 9.) * (1 - ramp(Y, 1.23, 1.36))
 
 
 def fill_old_hair(src, old, alpha):
     """Approximate newly visible skin and backdrop, never the protected face."""
-    hair = src.hair
-    # A rough skull boundary separates forehead from background samples.
-    skull = ramp((X / .51)**2 + ((Y + .06) / .74)**2, .96, 1.05)
+    hair = src.removal
+    # The new crown limits the extent of any reconstructed scalp. A fixed
+    # ellipse alone can leave an exposed cap above a newly fitted buzz cut.
+    top = np.argmax(alpha > .65, axis=0).astype(np.float32)
+    top = cv2.GaussianBlur(top[None], (31, 1), 5.)
+    under = ramp(np.arange(N, dtype=np.float32)[:, None] - top, 1, 18)
+    skull = 1 - ramp((X / .527)**2 + ((Y + .06) / .74)**2, .965, 1.035)
+    skull *= under * (1 - ramp(Y, -.05, .08))
     # Inpaint at half resolution for stable, fast background reconstruction.
-    remove = (hair > .08) | (old > .04) | (skull < .8) | ((Y > -.14) & (abs(X) < .67))
+    remove = (hair > .08) | (old > .04) | (src.background < .8) | (skull > .1) | (src.visible == 0)
     remove = cv2.dilate(remove.astype(np.uint8), np.ones((7, 7), np.uint8))
     small = (N // 2, N // 2)
     hole = cv2.resize(remove, small, interpolation=cv2.INTER_NEAREST)
-    backdrop = cv2.inpaint(cv2.resize(src.aligned, small), hole, 3, cv2.INPAINT_NS)
+    if hole.all():
+        # A tight crop may not contain any reliable background. Avoid
+        # inpainting from the padding or revealing the previous hairstyle.
+        candidates = (src.visible > 0) & (src.background > .38) & (hair < .12)
+        if not candidates.any():
+            raise PortraitError("Leave some visible background around your hair and try again.")
+        backdrop = np.broadcast_to(np.median(src.aligned[candidates], axis=0), (*small, 3)).astype(np.uint8)
+    else:
+        backdrop = cv2.inpaint(cv2.resize(src.aligned, small), hole, 3, cv2.INPAINT_NS)
     backdrop = cv2.resize(backdrop, (N, N))
     # Estimate forehead shading from observed skin across the forehead. With
     # heavy bangs, fall back to cheek colour and the original temple shading.
-    clear = (hair < .04) & (Y > -.44) & (Y < -.18) & (abs(X) < .39)
+    clear = (hair < .04) & (Y > -.44) & (Y < -.18) & (abs(X) < .39) & (src.skin > .81)
     cheek = (abs(X) > .19) & (abs(X) < .36) & (Y > .105) & (Y < .235)
     fallback = np.percentile(src.aligned[cheek], 58, axis=0).astype(np.float32)
     # Avoid dark strands or brow shadow counting as reliable forehead samples.
@@ -350,7 +443,12 @@ def fill_old_hair(src, old, alpha):
     # Reuse the selfie's own high-frequency skin detail rather than copying
     # pixels from another person's face when exposing the original forehead.
     texture = skin - blurred(skin, 1.4)
-    patches = texture[412:439, 376:416].clip(-12, 12)
+    x, y = ANCHOR.astype(int)
+    patches = texture[y + 32:y + 59, x + 56:x + 96].clip(-12, 12)
     detail = cv2.copyMakeBorder(patches, 0, N - 27, 0, N - 40, cv2.BORDER_REFLECT)
+    # Carry through local pore detail in the transition to exposed skin.
+    # Downweight high-contrast strokes from the previous fringe and brows.
+    reliable = ramp(src.skin, .77, .92) * (1 - ramp(hair, .01, .15))
+    detail = detail + (texture.clip(-8, 8) - detail) * reliable[..., None]
     skin = np.clip(observed[None] * shading[..., None] + detail * 1.2, 0, 255).astype(np.uint8)
-    return mix(skin, backdrop, skull)
+    return mix(backdrop, skin, skull)

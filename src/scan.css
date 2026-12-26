@@ -1,0 +1,374 @@
+/* Three views, one reviewable profile. */
+.scanStart,
+.profileScan {
+  color: var(--ink);
+  background: #ffd16a;
+  border: 1.7px solid var(--ink);
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  box-shadow: 2px 3px var(--ink);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.scanStart {
+  width: 100%;
+  padding: 16px;
+  border-radius: 17px;
+  gap: 16px;
+  text-align: left;
+}
+.scanStart:hover,
+.profileScan:hover {
+  background: #ffda81;
+  transform: translateY(-1px);
+}
+.scanStart > svg {
+  flex: none;
+}
+.scanStart > svg:first-child {
+  width: 38px;
+  height: 38px;
+}
+.scanStart > svg:last-child {
+  margin-left: auto;
+}
+.scanStart strong {
+  font: 850 23px var(--poster);
+  letter-spacing: -0.04em;
+}
+.scanStart small {
+  display: block;
+  font:
+    600 14px/1.45 'Manrope Variable',
+    sans-serif;
+  margin-top: 3px;
+  max-width: 34ch;
+}
+.reviewCopy .btns {
+  margin-top: 17px;
+  gap: 12px;
+}
+.hairIntro .profileScan {
+  padding: 7px 13px;
+  gap: 7px;
+  border-radius: 11px;
+  margin-top: 10px;
+  font-size: 14px;
+  min-height: 38px;
+  white-space: nowrap;
+  box-shadow: 2px 2px var(--ink);
+}
+.scanPanel {
+  display: grid;
+  gap: 17px;
+  color: var(--ink);
+}
+.scanMonty {
+  background: radial-gradient(#ac771d3d 1px, transparent 1px) left center/5px 5px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 15px 15px 15px 115px;
+  isolation: isolate;
+  min-height: 123px;
+  border: 1.5px solid var(--ink);
+  border-radius: 16px;
+  background-color: #ffe399;
+}
+.scanMonty:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent 0, #ffe7a4 32%, #ffedb8 100%);
+  border-radius: inherit;
+}
+.scanMonty .montyActor {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  width: 107px;
+  height: auto;
+  pointer-events: none;
+}
+.scanMonty .kicker {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.scanMonty h3 {
+  font: 850 23px/1.12 var(--poster);
+  letter-spacing: -0.045em;
+  margin: 0 0 6px;
+}
+.scanMonty p,
+.scanReview p {
+  font-size: 14px;
+  line-height: 1.42;
+  margin: 0;
+  color: var(--ink);
+}
+.scanStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.anglePic {
+  padding: 0;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 0.96;
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1.5px solid var(--ink);
+  background: #ede8df;
+}
+.anglePic img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.anglePic:first-child img {
+  object-fit: contain;
+}
+.anglePic[aria-pressed='true'] {
+  outline: 3px solid #cf3b27;
+  outline-offset: 2px;
+}
+.anglePic:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #061225ee, transparent 44%);
+  pointer-events: none;
+}
+.angleLabel {
+  font-size: 15px;
+  font-weight: 800;
+  position: absolute;
+  bottom: 10px;
+  left: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 2;
+  color: white;
+}
+.angleLabel svg {
+  background: #99ecc1;
+  border-radius: 50%;
+  padding: 1px;
+  color: #123750;
+}
+.anglePic small {
+  background: #fff8e9;
+  color: var(--ink);
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+.scanActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 3px;
+}
+.scanPanel .scanActions button {
+  padding-inline: 8px;
+}
+.scanPanel .scanFine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.43;
+  font-size: 13px;
+}
+.scanFine svg {
+  flex: none;
+  margin-top: 2px;
+}
+.scanPanel .scanManual {
+  justify-self: center;
+  font-size: 14px;
+}
+.scanPanel .scanWorking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 5px 0;
+  font-weight: 700;
+}
+.scanReview,
+.scanSend {
+  display: grid;
+  gap: 13px;
+}
+.scanSend label {
+  font-size: 14px;
+}
+.scanPanel .hairFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.scanPanel .hairFields .estimateSource {
+  font-size: 12px;
+  color: #505f72;
+  font-weight: 650;
+}
+.estimateSource[data-level='low'] {
+  color: #ab4025 !important;
+}
+.scanReview .btns {
+  margin-top: 0;
+  gap: 12px;
+}
+.scanReview .textBtn {
+  justify-self: start;
+  font-size: 13px;
+}
+.scanPanel .error {
+  margin: 0;
+}
+dialog:has(.scanPanel) {
+  width: min(540px, calc(100vw - 30px));
+}
+@media (max-width: 1050px) {
+  .hairProfile:not(.compact) .profileScan {
+    margin: 0 0 2px auto;
+  }
+}
+@media (max-width: 760px) {
+  .hairProfile:not(.compact) .hairIntro:has(.profileScan) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px 8px;
+    align-items: center;
+  }
+  .hairProfile:not(.compact) .hairIntro .profileScan {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 12px;
+    gap: 4px;
+    min-height: 33px;
+    padding: 6px 8px;
+  }
+  .hairProfile:not(.compact) .hairIntro h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .hairProfile:not(.compact) .hairIntro small {
+    grid-column: 1/-1;
+  }
+  .scanStart {
+    gap: 12px;
+    padding: 13px;
+  }
+  .scanStart strong {
+    font-size: 21px;
+  }
+  .scanStart small {
+    font-size: 13px;
+  }
+  .scanStart > svg:first-child {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 520px) {
+  .scanPanel {
+    gap: 14px;
+  }
+  .scanMonty {
+    padding: 12px 11px 12px 85px;
+    min-height: 106px;
+  }
+  .scanMonty .montyActor {
+    width: 80px;
+    left: 0;
+  }
+  .scanMonty .kicker {
+    font-size: 10px;
+  }
+  .scanMonty h3 {
+    font-size: 20px;
+  }
+  .scanMonty p,
+  .scanReview p {
+    font-size: 13px;
+  }
+  .scanStrip {
+    gap: 9px;
+  }
+  .anglePic {
+    border-radius: 11px;
+    aspect-ratio: 0.85;
+  }
+  .anglePic small {
+    font-size: 10px;
+    top: 4px;
+    right: 4px;
+    padding: 2px 5px;
+  }
+  .angleLabel {
+    left: 7px;
+    bottom: 7px;
+    font-size: 13px;
+  }
+  .scanPanel .scanActions button,
+  .scanReview .btns button {
+    padding: 8px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .scanActions button svg,
+  .scanReview .btns svg {
+    width: 17px;
+  }
+  .scanReview .hairFields {
+    gap: 9px;
+  }
+  .scanPanel .scanFine {
+    font-size: 12px;
+  }
+  .scanPanel .hairFields .estimateSource {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .hairIntro h2 svg {
+    display: none;
+  }
+  .scanMonty {
+    padding-left: 10px;
+  }
+  .scanMonty .montyActor {
+    display: none;
+  }
+  .scanPanel .scanActions button,
+  .scanReview .btns button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .scanActions {
+    gap: 8px;
+  }
+  .scanReview .btns .fill svg {
+    display: none;
+  }
+}

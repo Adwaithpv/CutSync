@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" fill="none"><g transform="rotate(22 24 26)"><rect x="12" y="10" width="24" height="32" rx="3" fill="#FAFAF4"/><path d="M13 16l10-6h12L13 24zm0 16L35 18v8L13 40zm10 10 12-8v8z" fill="#f04b31"/><rect x="12" y="10" width="24" height="32" rx="3" stroke="#1d1c1b" stroke-width="2.3"/><path d="M11 7h26M11 45h26" stroke="#1d1c1b" stroke-width="5.6" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 60" fill="none">
+<defs><clipPath id="glass"><rect x="13" y="15" width="22" height="30" /></clipPath></defs>
+<g transform="rotate(15 24 30)" stroke-linejoin="round">
+  <path d="M13 11c0-11 22-11 22 0h1a3 3 0 0 1 0 6v26a3 3 0 1 1 0 6h-1c0 11-22 11-22 0h-1a3 3 0 1 1 0-6V17a3 3 0 0 1 0-6Z" fill="#fffae9" stroke="#14243a" stroke-width="5"/>
+  <path d="M13 11c0-11 22-11 22 0h1a3 3 0 0 1 0 6v26a3 3 0 1 1 0 6h-1c0 11-22 11-22 0h-1a3 3 0 1 1 0-6V17a3 3 0 0 1 0-6Z" stroke="#fffae9" stroke-width="2.2"/>
+  <g clip-path="url(#glass)">
+    <path d="M10 19 37 4v7L10 26zm0 23 27-15v7L10 49z" fill="#ff4937"/>
+    <path d="M10 30.5 37 15.5v7L10 37.5zm0 23 27-15v7L10 60.5z" fill="#3971b8"/>
+  </g>
+  <path d="M12 15h24m-24 30h24M14 10h20M14 50h20" stroke="#14243a" stroke-width="1.9" stroke-linecap="round"/>
+</g></svg>

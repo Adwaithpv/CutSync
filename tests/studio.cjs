@@ -3,6 +3,15 @@ const { chromium } = require('playwright-core'),
   assert = require('node:assert/strict'),
   path = require('path')
 ;(async () => {
+  // A deterministic test camera works even on Windows hosts where the fake
+  // clock feed immediately disconnects. No access to a physical camera.
+  fs.mkdirSync('test-results', { recursive: true })
+  const camera = path.resolve('test-results', 'camera.y4m')
+  const frame = Buffer.concat([Buffer.from('FRAME\n'), Buffer.alloc((640 * 480 * 3) / 2, 128)])
+  fs.writeFileSync(
+    camera,
+    Buffer.concat([Buffer.from('YUV4MPEG2 W640 H480 F15:1 Ip A1:1 C420jpeg\n'), frame, frame, frame]),
+  )
   const browser = await chromium.launch({
     channel: 'chrome',
     headless: true,
@@ -11,18 +20,33 @@ const { chromium } = require('playwright-core'),
       '--disable-dev-shm-usage',
       '--use-fake-ui-for-media-stream',
       '--use-fake-device-for-media-stream',
+      '--use-file-for-fake-video-capture=' + camera,
     ],
   })
   const p = await browser.newPage({ viewport: { width: 1300, height: 830 } }),
     issues = []
   p.setDefaultTimeout(20000)
-  const click = (name, loc = p) => loc.getByRole('button', { name, exact: true }).click()
+  const button = (name, loc = p) => loc.getByRole('button', { name, exact: true })
+  const click = (name, loc = p) => button(name, loc).click()
+  const openSaved = () => p.getByRole('button', { name: /^Saved cuts\b/ }).click()
   const dialog = p.locator('dialog'),
     byText = (t) => p.getByText(t, { exact: true }),
     form = path.resolve('public/styles')
   const upload = async (name) => {
     await p.locator('dialog input[type=file]').setInputFiles(path.join(form, name + '.png'))
     await p.waitForFunction(() => !document.querySelector('dialog') && !document.querySelector('.busy'))
+  }
+  const uploadPortrait = async (file) => {
+    const chooser = p.waitForEvent('filechooser')
+    await click('Upload photo')
+    await (await chooser).setFiles(file)
+  }
+  let transfers = 0
+  p.on('request', (req) => {
+    if (new URL(req.url()).pathname === '/api/transfer') transfers++
+  })
+  async function expectLocked(...steps) {
+    for (const step of steps) assert.ok(await button(step).isDisabled(), step + ' should be locked')
   }
   p.on('pageerror', (e) => issues.push(e.message))
   p.on('response', (res) => {
@@ -31,58 +55,121 @@ const { chromium } = require('playwright-core'),
   p.on('console', (m) => {
     if (m.type() === 'error') console.log('console', m.text())
   })
-  fs.mkdirSync('test-results', { recursive: true })
   async function snap(key) {
     await p.screenshot({ path: 'test-results/' + key + '.png', fullPage: true })
   }
   try {
     await p.goto('http://127.0.0.1:4811/')
+    await button('Take a photo').waitFor()
+    await expectLocked('Style', 'Preview', 'Barber plan')
+    assert.equal(await p.locator('video, .compare, .planLines').count(), 0)
+    await snap('photo')
     await click('Settings')
     await byText('Photo engine ready').waitFor()
     await click('Close')
+    await uploadPortrait({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('broken') })
+    await p.getByRole('alert').waitFor()
+    await expectLocked('Style', 'Preview', 'Barber plan')
+    await uploadPortrait(path.join(form, 'model.png'))
+    await button('Enter manually').waitFor()
+    await p.goBack()
+    await button('Upload photo').waitFor()
+    await expectLocked('Style', 'Preview', 'Barber plan')
+    await click('Use sample')
+    await button('Find my style').waitFor()
+    await expectLocked('Preview', 'Barber plan')
+    assert.equal(await p.locator('.compare').count(), 0)
+    await snap('style')
+    await click('Long')
+    assert.equal(await button('Textured crop').isVisible(), false)
+    await click('Wolf cut')
+    await p.locator('img.after[src="/previews/wolf.png"]').waitFor()
+    await p.goBack()
+    await button('Find my style').waitFor()
+    await p.goForward()
+    await p.locator('img.after[src="/previews/wolf.png"]').waitFor()
+    await click('Change style')
+    await click('All')
+    await click('Textured crop')
+    await p.locator('img.after[src="/previews/crop.png"]').waitFor()
     const split = p.locator('.splitter')
     await split.press('ArrowRight')
     assert.equal(await split.getAttribute('aria-valuenow'), '51')
-    await click('View all 12')
-    await click('Long')
-    await click('Wolf cut', dialog)
-    await p.locator('img[src="/previews/wolf.png"]').waitFor()
-    await click('Previous styles')
-    await click('Textured crop')
     await click('Full screen')
     await click('Close')
+    await snap('preview')
     await click('Change photo')
-    await click('Use camera')
+    await click('Take a photo')
     await p.getByRole('button', { name: 'Capture' }).waitFor()
     await p.waitForFunction(() => document.querySelector('video')?.readyState > 1)
-    await click('Back')
-    await upload('ivy')
+    await p.locator('video').evaluate((el) => {
+      window.cameraTrack = el.srcObject.getVideoTracks()[0]
+    })
+    await click('Close', dialog)
+    await p.waitForFunction(() => window.cameraTrack.readyState === 'ended')
+    await click('Take a photo')
+    await p.waitForFunction(() => document.querySelector('video')?.readyState > 1)
+    await p.locator('video').evaluate((el) => {
+      window.cameraTrack = el.srcObject.getVideoTracks()[0]
+    })
+    await click('Capture', dialog)
+    await p.waitForFunction(() => window.cameraTrack.readyState === 'ended')
+    // Simulate the local face validator rejecting a blank frame.
+    await p.route('**/api/analyze', (route) => route.fulfill({ json: { error: 'No face in view.' } }), {
+      times: 1,
+    })
+    await click('Enter manually')
+    await p.getByText(/No face in view/).waitFor()
+    await click('Cancel')
+    await click('Preview')
+    await p.locator('img.after[src="/previews/crop.png"]').waitFor()
+    await click('Change photo')
+    await uploadPortrait(path.join(form, 'ivy.png'))
+    await click('Enter manually')
+    await button('Find my style').waitFor()
+    await expectLocked('Preview', 'Barber plan')
+    assert.equal(transfers, 0, 'The photo should not be fitted until the user chooses a style')
+    await p.locator('[name=hair-length]').selectOption('medium')
+    await p.locator('[name=hair-texture]').selectOption('straight')
+    await p.locator('[name=hair-density]').selectOption('full')
+    await click('Textured crop')
     await p.locator('img.after[src^="data:"]').waitFor()
-    console.log('selfie ok')
-    await p.locator('.uploadTile').click()
+    assert.equal(transfers, 1)
+    await click('Change style')
+    await click('Preview')
+    await p.locator('img.after[src^="data:"]').waitFor()
+    assert.equal(transfers, 1, 'Returning to a valid preview should reuse it')
+    console.log(
+      'Photo-first flow, invalid input, sample, camera cleanup, replacement and backtracking OK',
+    )
+    await click('Change style')
+    await p.getByRole('button', { name: /^Add a reference\b/ }).click()
     await p.locator('dialog input[type=file]').setInputFiles(path.join(form, 'quiff.png'))
     await click('Try on this cut')
     await dialog.waitFor({ state: 'detached' })
-    await p.locator('.isCustom').waitFor()
+    await p.locator('img.after[src^="data:"]').waitFor()
+    assert.equal(await p.locator('.refList button').count(), 1)
     await click('Adjust fit')
     await p.locator('dialog input[type=range]').first().press('ArrowRight')
     await p.locator('dialog input[type=checkbox]').uncheck()
     await click('Apply changes')
     await dialog.waitFor({ state: 'detached' })
-    await p.locator('.underPic button').click()
+    await click('Face protection')
     assert.match(await dialog.innerText(), /0 pixels changed/)
     await click('Close')
     const dl = p.waitForEvent('download')
     await click('Download preview')
     assert.match((await dl).suggestedFilename(), /\.png$/)
+    await click('Change style')
     await click('Find my style')
     await click('More volume')
     await click('Suggest a style')
     await dialog.getByText('Modern quiff').waitFor()
     await click('Close')
+    await click('Preview')
     console.log('custom reference, fitting, face lock, download, recommendation ok')
     await click('Create barber plan')
-    assert.match(await p.locator('.barberVisual p').innerText(), /Closest outline.*Modern quiff/)
+    assert.match(await p.locator('.barberVisual').innerText(), /Closest outline.*Modern quiff/)
     await click('Edit plan')
     await click('Low taper')
     await click('Keep length', dialog.locator('.editField').first())
@@ -118,10 +205,19 @@ const { chromium } = require('playwright-core'),
     await click('Save cut', dialog)
     await dialog.waitFor({ state: 'detached' })
     await p.reload()
-    await p.locator('nav button').nth(2).click()
+    await openSaved()
     await byText('My summer cut').waitFor()
+    await p.locator('.savedPic').click()
+    await p.locator('img.after[src^="data:"]').waitFor()
+    await openSaved()
     await click('Open barber plan')
     await p.getByText(/All three checks completed/).waitFor()
+    await click('Monty’s cut map')
+    await click('Show Neckline', dialog)
+    assert.match(await dialog.locator('.mapDetail').innerText(), /corners curve softly/)
+    assert.match(await dialog.locator('[lang="en-IN"]').innerText(), /Round off/)
+    await click('Done', dialog)
+    await dialog.waitFor({ state: 'detached' })
     await p.pdf({
       path: 'test-results/sample-plan.pdf',
       format: 'A4',
@@ -137,17 +233,24 @@ const { chromium } = require('playwright-core'),
     ]) {
       await p.setViewportSize({ width, height })
       await p.waitForTimeout(170)
-      for (const i of [1, 2, 0]) {
-        await p.locator('nav button').nth(i).click()
+      for (const action of [
+        'Back to preview',
+        'Change style',
+        'Photo',
+        'Saved cuts',
+        'Open barber plan',
+      ]) {
+        if (action === 'Saved cuts') await openSaved()
+        else await click(action)
         await p.waitForTimeout(90)
         assert.ok(
           await p.evaluate(() => document.body.scrollWidth <= innerWidth + 1),
-          'scroll ' + width + ' page ' + i,
+          'scroll ' + width + ' after ' + action,
         )
-        if (width === 390 && i === 1) await snap('barber390')
+        if (width === 390 && action === 'Open barber plan') await snap('barber390')
       }
     }
-    await p.locator('nav button').nth(2).click()
+    await openSaved()
     await click('Delete My summer cut')
     await click('Delete cut')
     await p.getByText('Keep the cuts you like').waitFor()
@@ -160,6 +263,7 @@ const { chromium } = require('playwright-core'),
     throw e
   } finally {
     await browser.close()
+    fs.rmSync(camera, { force: true })
   }
 })().catch((e) => {
   console.error(e)

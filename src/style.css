@@ -364,7 +364,7 @@ main {
   object-fit: contain;
   pointer-events: none;
 }
-.compare:has(img[src^='/previews/']) img {
+.compare:has(img[src*='/previews/']) img {
   object-fit: cover;
 }
 .before {
@@ -969,7 +969,7 @@ select {
   aspect-ratio: 1.14;
   object-fit: contain;
 }
-.cardPhoto img[src^='/'] {
+.cardPhoto img[src^='/'], .cardPhoto img[src^='./'] {
   object-fit: cover;
   object-position: center 10%;
 }

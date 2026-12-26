@@ -1,0 +1,520 @@
+/* The review and the in-chair checks share one plan. */
+.handoff .photoHeading {
+  grid-column: 1 / -1;
+}
+.handoff .mapInvite {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  background: linear-gradient(105deg, #ffcb58, #ffe39b 45%, #ffecbb);
+  border: var(--keyline);
+  border-radius: 16px;
+  box-shadow: var(--hard-shadow);
+  padding: 0 16px 0 8px;
+  margin: 16px 0 0;
+  gap: 12px;
+}
+.handoff .mapInvite:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(#96460661 1px, transparent 1.3px) 0 0 / 5px 5px;
+  mask-image: linear-gradient(90deg, black, transparent 40%);
+  z-index: -1;
+}
+.handoff .mapInvite .montyActor {
+  width: 75px;
+  height: auto;
+  align-self: end;
+  margin-top: -8px;
+  border-radius: 0 0 0 12px;
+  transform-origin: center bottom;
+  transition: transform 0.2s;
+}
+.handoff .mapInvite > span {
+  flex: 1;
+  padding-block: 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.handoff .mapInvite strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 800 23px/1.05 var(--poster);
+  letter-spacing: -0.04em;
+}
+.handoff .mapInvite > i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: var(--keyline);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.handoff .mapInvite:hover > i {
+  background: var(--ink);
+  color: var(--paper);
+}
+.handoff .mapInvite:hover .montyActor {
+  transform: scale(1.04);
+}
+.handoff .tools .print {
+  padding: 0;
+  width: 38px;
+  height: 38px;
+}
+.handoff .cardPhoto > svg {
+  position: absolute;
+  right: 13px;
+  bottom: 13px;
+  background: var(--paper);
+  padding: 7px;
+  width: 35px;
+  height: 35px;
+  border: 1.4px solid var(--ink);
+  border-radius: 50%;
+}
+.handoff .checkPanel {
+  margin: 14px 0;
+  scroll-margin-block: 24px;
+}
+.handoff .checkPanel:focus {
+  outline: none;
+}
+.handoff .editField:focus-within h4 {
+  color: var(--deep);
+}
+.handoff .editField:focus-within {
+  background: #ffeab1;
+  border-radius: 8px;
+  box-shadow: 0 0 0 7px #ffeab1;
+}
+.handoff .checkPanel p {
+  margin-block: 6px 8px;
+}
+.handoff .checkPanel .textBtn {
+  font-size: 12px;
+  margin-top: 12px;
+  padding-block: 3px;
+}
+.handoff .checkPanel .btns {
+  margin-top: 15px;
+}
+.handoff .checkPanel .btns button {
+  min-height: 44px;
+}
+.handoff .stops {
+  display: flex;
+  list-style: none;
+  flex: 1;
+  padding: 0;
+  margin: 0;
+  gap: 5px;
+}
+.handoff .stops li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  font-size: 13px;
+}
+.handoff .stops li:not(:last-child) {
+  flex: 1;
+}
+.handoff .stops li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  min-width: 6px;
+  height: 1px;
+  background: #14243a66;
+  margin-inline: 4px;
+}
+.handoff .stops span,
+.handoff .planLine i {
+  display: inline-grid;
+  place-items: center;
+  font: 800 12px var(--sans);
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  width: 22px;
+  height: 22px;
+}
+.handoff .stops span svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.handoff .stops [aria-current] span {
+  background: var(--deep);
+  color: white;
+}
+.handoff .stops .done span {
+  background: var(--ink);
+  color: white;
+}
+@media screen {
+  .handoff .barberGrid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: clamp(26px, 3.7vw, 52px);
+    padding-bottom: 14px;
+  }
+  .handoff .barberVisual .thumbs {
+    margin: 16px 0 17px 3px;
+    gap: 12px;
+  }
+  .handoff .thumbs button {
+    width: clamp(48px, 4.4vw, 56px);
+    height: clamp(48px, 4.4vw, 56px);
+  }
+  .handoff .barberVisual .cardPhoto img {
+    aspect-ratio: 1.1;
+  }
+  .handoff .barberVisual .photoHeading h2 {
+    font-size: clamp(22px, 2.15vw, 29px);
+    margin: 0;
+  }
+  .handoff .photoHeading .addBoard {
+    margin: 0;
+    font-size: 13px;
+    min-height: 30px;
+    flex-shrink: 0;
+  }
+  .handoff .barberVisual p {
+    margin: 6px 0 0;
+    line-height: 1.48;
+  }
+  .handoff .languages {
+    background: none;
+    padding: 0;
+    border: none;
+    gap: 12px;
+  }
+  .handoff .lang span {
+    color: var(--muted);
+    font-weight: 750;
+  }
+  .handoff .languages > svg {
+    align-self: end;
+    margin-bottom: 9px;
+  }
+  .handoff .languages select {
+    min-width: 0;
+    width: 100%;
+    border-radius: 11px;
+    min-height: 39px;
+    padding-inline: 11px;
+  }
+  .handoff .sheet .sectionHead {
+    margin: 20px 0 6px;
+  }
+  .handoff .sheet .planLine {
+    grid-template-columns: 94px minmax(0, 1fr) 15px;
+    padding: clamp(8px, 1.16vh, 13px) 1px;
+    line-height: 1.44;
+  }
+  .handoff .sheet .planLine p {
+    margin-top: 2px;
+    line-height: 1.42;
+  }
+  .handoff .sheet .planLine > svg {
+    width: 100%;
+  }
+  .handoff .sheet .planLine > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 800;
+    padding: 0;
+    color: var(--ink);
+  }
+  .handoff .planLine i {
+    font-size: 11px;
+    width: 20px;
+    height: 20px;
+    color: var(--deep);
+    border-color: #dd917d;
+    background: #fff1db;
+  }
+  .handoff .sheet .consultBtns {
+    margin-top: 18px;
+  }
+}
+@media screen and (min-width: 761px) and (max-width: 1020px) {
+  .handoff .barberGrid {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .handoff .barberVisual .photoHeading h2 {
+    font-size: 21px;
+  }
+  .handoff .barberVisual .photoHeading .addBoard {
+    font-size: 12px;
+  }
+  .handoff .barberVisual .thumbs {
+    gap: 8px;
+  }
+  .handoff .thumbs button {
+    width: 42px;
+    height: 42px;
+  }
+  .handoff .sheet .planLine {
+    grid-template-columns: 78px minmax(0, 1fr) 12px;
+    gap: 6px;
+  }
+  .handoff .sheet .planLine > span {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .handoff .sheet .planLine > div {
+    font-size: 14px;
+  }
+  .handoff .sheet .planLine p {
+    font-size: 12px;
+  }
+  .handoff .stops li {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .handoff .sheet .checkPanel {
+    padding: 12px;
+  }
+  .handoff .mapInvite .montyActor {
+    width: 65px;
+  }
+  .handoff .mapInvite {
+    gap: 8px;
+  }
+  .handoff .mapInvite strong {
+    font-size: 21px;
+  }
+}
+@media screen and (min-width: 761px) and (max-height: 800px) {
+  .handoff .headline {
+    margin: 16px 0 17px;
+  }
+  .handoff .headline h1 {
+    font-size: 40px;
+  }
+  .handoff .sheet .planLine {
+    padding-block: 7px;
+  }
+  .handoff .sheet .sectionHead {
+    margin: 16px 0 3px;
+  }
+  .handoff .sheet .consultBtns {
+    margin-top: 14px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .handoff .headline .group.tools {
+    gap: 6px;
+  }
+  .handoff .headline .tools .outline {
+    display: inline-flex;
+    min-height: 36px;
+    height: 36px;
+    width: 36px;
+    padding: 0;
+  }
+  .handoff .headline .tools .outline svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .handoff .headline .tools .savePlan {
+    padding-inline: 10px;
+    width: auto;
+  }
+  .handoff .headline .tools .returnPreview span {
+    display: none;
+  }
+  .handoff .barberGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .handoff .barberVisual {
+    grid-template-columns: minmax(0, 1fr) 52px;
+    gap: 10px 13px;
+    margin-bottom: 14px;
+  }
+  .handoff .barberVisual .thumbs {
+    margin: 3px 0;
+    gap: 10px;
+    justify-content: start;
+  }
+  .handoff .barberVisual .cardPhoto img {
+    height: 100%;
+    aspect-ratio: 1.2;
+  }
+  .handoff .barberVisual .thumbs button {
+    width: 48px;
+    height: 48px;
+  }
+  .handoff .barberVisual:has(.thumbs button:nth-child(6)) .thumbs button {
+    width: 40px;
+    height: 40px;
+  }
+  .handoff .barberVisual .thumbs button:last-child {
+    font-size: 10px;
+    gap: 0;
+  }
+  .handoff .thumbs button svg {
+    width: 18px;
+  }
+  .handoff .barberVisual .photoHeading {
+    margin-top: 2px;
+  }
+  .handoff .barberVisual .photoHeading h2 {
+    font-size: 22px;
+  }
+  .handoff .barberVisual p {
+    margin: -7px 0 0;
+  }
+  .handoff .barberVisual .refStrip {
+    margin: 0;
+    padding-top: 4px;
+  }
+  .handoff .refStrip .refList {
+    margin-top: 6px;
+  }
+  .handoff .sheet .sectionHead {
+    margin: 18px 0 4px;
+  }
+  .handoff .sheet .planLine {
+    grid-template-columns: 83px minmax(0, 1fr) 12px;
+    padding: 10px 0;
+  }
+  .handoff .sheet .planLine > span {
+    gap: 5px;
+    font-size: 11.5px;
+  }
+  .handoff .mapInvite {
+    gap: 7px;
+    margin-top: 13px;
+    padding-right: 12px;
+  }
+  .handoff .mapInvite strong {
+    font-size: 21px;
+  }
+  .handoff .mapInvite > span {
+    font-size: 12px;
+  }
+  .handoff .mapInvite .montyActor {
+    width: 64px;
+  }
+  .handoff .mapInvite i {
+    width: 30px;
+    height: 30px;
+  }
+  .handoff .mapInvite i svg {
+    width: 16px;
+  }
+  .handoff .stops li {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .handoff .inProgress .sheet {
+    display: contents;
+  }
+  .handoff .inProgress .languages,
+  .handoff .inProgress .translationMessage {
+    order: -2;
+  }
+  .handoff .inProgress .checkPanel {
+    order: -1;
+  }
+  .handoff .inProgress .mapInvite {
+    margin-top: 3px;
+  }
+}
+@media screen and (max-width: 476px) {
+  .handoff .headline h1 {
+    font-size: clamp(20px, 6.55vw, 31px);
+  }
+  .handoff .headline .flourish {
+    display: none;
+  }
+  .handoff .headline .tools .outline.savePlan {
+    width: 36px;
+    padding: 0;
+  }
+  .handoff .headline .tools .savePlan span {
+    display: none;
+  }
+  .handoff .sheet .checkPanel .checkHeader {
+    gap: 8px;
+  }
+  .handoff .sheet .checkPanel .stops li:not(:last-child)::after {
+    margin-inline: 0;
+  }
+  .handoff .stops span {
+    width: 19px;
+    height: 19px;
+    font-size: 11px;
+  }
+  .handoff .stops {
+    gap: 4px;
+  }
+  .handoff .sheet .checkPanel .checkHeader .small {
+    padding: 4px 8px;
+  }
+}
+@media screen and (max-width: 360px) {
+  .handoff .headline .tools .outline {
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
+  .handoff .headline .group.tools {
+    gap: 4px;
+  }
+  .handoff .headline h1 {
+    font-size: clamp(18px, 6.1vw, 22px);
+  }
+  .handoff .barberVisual .thumbs button {
+    width: 42px;
+    height: 42px;
+  }
+  .handoff .barberVisual {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .handoff .sheet .checkPanel .checkHeader {
+    flex-wrap: wrap;
+  }
+  .handoff .mapInvite .montyActor {
+    width: 56px;
+  }
+  .handoff .mapInvite > span {
+    font-size: 11px;
+  }
+  .handoff .mapInvite strong {
+    font-size: 19px;
+  }
+  .handoff .sheet .planLine {
+    grid-template-columns: 79px minmax(0, 1fr) 12px;
+  }
+  .handoff .photoHeading .addBoard {
+    font-size: 11px;
+  }
+  .handoff .barberVisual .photoHeading h2 {
+    font-size: 20px;
+  }
+}
+@media print {
+  .handoff .mapInvite,
+  .handoff .planLine i,
+  .handoff .cardPhoto > svg {
+    display: none;
+  }
+  .handoff .photoHeading h2 {
+    font-size: 22px;
+  }
+}

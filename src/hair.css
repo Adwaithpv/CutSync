@@ -1,0 +1,280 @@
+.hairDraft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.hairProfile {
+  display: grid;
+  grid-template-columns: minmax(175px, 0.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 9px 23px;
+  padding: 18px 21px;
+  margin: 25px 0 20px;
+  background: var(--paper);
+  border: 1.6px solid var(--ink);
+  box-shadow: 2px 3px var(--ink);
+  border-radius: 18px;
+}
+.hairIntro {
+  grid-row: span 2;
+}
+.hairIntro h2 {
+  font-size: 21px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px;
+}
+.hairIntro h2 svg {
+  color: #bf3525;
+  flex: none;
+}
+.hairProfile small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #48596c;
+  font-weight: 570;
+}
+.hairFields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.hairFields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 800;
+}
+.hairFields select {
+  background-color: #f6f3ec;
+  padding: 8px;
+  border-radius: 9px;
+  width: 100%;
+  font-size: 14px;
+  min-width: 0;
+  text-overflow: ellipsis;
+  font-weight: 680;
+  color: var(--ink);
+  border: 1.3px solid #a2a6a7;
+  cursor: pointer;
+  min-height: 40px;
+}
+.hairFields select:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+.needsLength select {
+  background-color: #fff2c8;
+  border-color: #995619;
+}
+.hairProfile.compact {
+  border: 1px solid #b9b3a9;
+  box-shadow: none;
+  grid-template-columns: 1fr;
+  background: #fffaf0;
+  margin: 15px 0;
+  padding: 13px 15px;
+  gap: 9px;
+}
+.compact .hairIntro h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.compact .hairFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.compact .hairFields select {
+  min-height: 36px;
+  font-size: 13px;
+}
+.hairProfile.compact small {
+  font-size: 12px;
+}
+.hairProfile + .stylePaths {
+  margin-top: 18px;
+}
+.galleryHead button {
+  white-space: nowrap;
+}
+.looks .tile .hairBadge {
+  position: absolute;
+  z-index: 2;
+  left: 7px;
+  top: 7px;
+  background: #fff0c1;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  padding: 4px 8px;
+  font-weight: 850;
+  font-size: 12px;
+  line-height: 1.25;
+  border-radius: 8px;
+  max-width: calc(100% - 14px);
+}
+.hairLibrary {
+  font-size: 14px;
+  margin: -6px 0 18px;
+  color: #4e5b68;
+}
+.hairLimit {
+  grid-column: auto / -1;
+  color: var(--ink);
+  background: linear-gradient(120deg, #fff4d2, #fff9ec);
+  border: 1px dashed #a48961;
+  border-radius: 17px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(16px, 2vw, 28px);
+}
+.hairLimit h3 {
+  font-size: 23px;
+}
+.hairLimit p,
+.hairNotice p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  max-width: 57ch;
+}
+.hairLimit .textBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  min-height: 32px;
+}
+.shortList {
+  display: flex;
+  flex-wrap: wrap;
+}
+.looks.shortList .tile {
+  width: clamp(165px, 18%, 220px);
+  flex: none;
+  align-self: flex-start;
+}
+.hairLimit {
+  flex: 1 1 265px;
+}
+.hairNotice {
+  padding: 13px 15px;
+  border: 1.5px solid var(--ink);
+  border-radius: 13px;
+  font-size: 15px;
+  color: var(--ink);
+  background: #fff0bd;
+  margin: 0 0 14px;
+}
+.hairNotice p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.hairNotice b {
+  font-size: 16px;
+}
+@media (max-width: 1050px) {
+  .hairProfile:not(.compact) {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .hairProfile:not(.compact) .hairIntro {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+  }
+  .hairProfile:not(.compact) .hairIntro h2 {
+    flex: none;
+    margin: 0;
+  }
+  .galleryHead > div {
+    gap: 6px;
+  }
+  .galleryHead button {
+    padding: 6px 13px;
+  }
+}
+@media (max-width: 760px) {
+  .hairProfile {
+    padding: 14px;
+    margin: 18px 0;
+  }
+  .hairFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .hairProfile:not(.compact) .hairIntro {
+    display: block;
+  }
+  .hairProfile:not(.compact) .hairIntro h2 {
+    margin-bottom: 4px;
+  }
+  .hairFields select {
+    font-size: 13px;
+  }
+  .hairProfile small {
+    font-size: 12px;
+  }
+  .galleryHead > div {
+    gap: 5px;
+  }
+  .galleryHead button {
+    padding: 5px 8px;
+  }
+  .shortList {
+    gap: 11px;
+  }
+  .looks.shortList .tile {
+    width: calc(50% - 6px);
+  }
+  .hairLimit {
+    padding: 15px;
+    flex-basis: 100%;
+  }
+  .hairLimit h3 {
+    font-size: 19px;
+  }
+  .hairLimit p {
+    font-size: 13px;
+  }
+  .looks .tile .hairBadge {
+    font-size: 11px;
+    left: 5px;
+    top: 5px;
+    padding: 3px 5px;
+    max-width: calc(100% - 10px);
+  }
+}
+@media (max-width: 400px) {
+  .galleryHead button {
+    font-size: 12px;
+    padding: 5px 5px;
+    flex: 1 0 auto;
+  }
+  .hairProfile.compact {
+    padding: 10px;
+  }
+  .compact .hairFields {
+    gap: 8px;
+  }
+}
+@media (max-width: 355px) {
+  .galleryHead > div {
+    flex-wrap: wrap;
+  }
+  .hairFields select {
+    font-size: 12px;
+    padding: 6px 2px;
+  }
+}

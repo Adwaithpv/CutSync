@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="960">
+ <filter id="grain" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".075 .002" numOctaves="4" seed="10" stitchTiles="stitch" />
+  <feColorMatrix type="saturate" values="0"/>
+  <feComponentTransfer>
+    <feFuncR type="table" tableValues=".12 .4 .58 .22 .19 .64 .32 .47 .19"/>
+    <feFuncG type="table" tableValues=".01 .14 .27 .09 .078 .32 .13 .24 .09"/>
+    <feFuncB type="table" tableValues=".01 .044 .1 .03 .017 .12 .045 .07 .015"/>
+    <feFuncA type="linear" slope="0" intercept="1"/>
+  </feComponentTransfer>
+ </filter>
+ <path fill="#532516" filter="url(#grain)" d="M0 0H440V960H0Z"/>
+</svg>

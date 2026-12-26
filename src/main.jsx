@@ -1,40 +1,15 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  Scissors,
-  ScanFace,
-  ShieldCheck,
-  Plus,
-  ArrowUpRight,
-  ArrowRight,
-  Bookmark,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Upload,
-  ImagePlus,
-  Sparkles,
-  Settings,
-  Trash2,
-  Info as Help,
-  Download,
-  Save,
-} from 'lucide-react'
+import { Plus, ArrowRight, Bookmark, Trash2, Download, ShieldCheck, LoaderCircle } from 'lucide-react'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/manrope'
+import '@fontsource-variable/fraunces/full.css'
+import '@fontsource-variable/fraunces/full-italic.css'
 import './style.css'
 import './responsive.css'
-import {
-  styles,
-  customStyle,
-  defaultFit,
-  planFor,
-  inline,
-  request,
-  vault,
-  download,
-  nativeLangs,
-} from './data'
+import { styles, customStyle, defaultFit, request, vault, download, nativeLangs } from './data'
+import { demoHair, guidance, hairProfile } from './hair'
+import { HairScan } from './HairScan'
 import {
   Dialog,
   Info,
@@ -47,177 +22,33 @@ import {
 import Barber from './Barber'
 import ReferenceSheet, { ReferenceStrip } from './References'
 import { parseSocial, sharedText } from './social'
-const demo = styles.at(-1).src
-const sample = (style) => ({
-  source: demo,
-  style,
-  fit: defaultFit,
-  preview: { image: '/previews/' + style.id + '.png' },
-  plan: planFor(style),
-  step: 0,
-})
-const navs = [
-  ['studio', ScanFace, 'Try-on studio'],
-  ['barber', Scissors, 'Barber mode'],
-  ['saved', Bookmark, 'Saved cuts'],
-]
-function Header({ page, go, settings, saved, config }) {
+import { GuideDialog, Heading } from './Monty'
+import './studio.css'
+import './motion.css'
+import { steps, Header, PhotoStep, StyleStep, PreviewStep } from './Journey'
+import { currentPreview, demo, renderPreview } from './preview'
+import './journey.css'
+import './hair.css'
+import './scan.css'
+import { Salon } from './Salon'
+import './salon.css'
+import './salon-plan.css'
+import './panorama.css'
+import { asset, hosted } from './runtime'
+const emptyCut = () => ({ source: '', style: null })
+function SavedStart({ go }) {
   return (
-    <div className="navWrap">
-      <div className="navIn">
-        <button onClick={() => go('studio')} className="brand">
-          <img src="/pole.svg" alt="" />
-          CutSync
-        </button>
-        <nav>
-          {navs.map(([id, Icon, label]) => (
-            <button
-              key={id}
-              onClick={() => go(id)}
-              className={page === id ? 'current' : ''}
-              aria-current={page === id ? 'page' : undefined}
-            >
-              <Icon />
-              {label}
-              {id === 'saved' && saved.length > 0 && <small>{saved.length}</small>}
-            </button>
-          ))}
-        </nav>
-        <div className="topR">
-          <button className="connect" onClick={settings}>
-            <span className={config.enabled ? 'activeDot' : ''} />
-            {config.enabled ? 'Sarvam enabled' : 'Connect Sarvam'}
-          </button>
-          <button className="settings" onClick={settings} title="Studio settings" aria-label="Settings">
-            <Settings />
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-function Heading({ title, children }) {
-  return (
-    <div className="headline">
-      <h1>
-        {title}
-        <span>.</span>
-      </h1>
-      {children}
-    </div>
-  )
-}
-function Library({ cut, choose, upload, all }) {
-  const [index, set] = useState(styles.findIndex((s) => s.id === cut.style.id) > 5 ? 1 : 0)
-  useEffect(() => {
-    set(styles.findIndex((s) => s.id === cut.style.id) > 5 ? 1 : 0)
-  }, [cut.style.id])
-  return (
-    <div className="library">
-      <div className="libraryHead">
-        <h2>Style library</h2>
-        <button className="textBtn" onClick={all}>
-          View all 12 <ArrowUpRight />
-        </button>
-      </div>
-      <div className="tileGrid">
-        {styles.slice(index * 6, index * 6 + 6).map((s) => (
-          <Tile key={s.id} style={s} choose={choose} active={cut.style.id === s.id} />
-        ))}
-      </div>
-      <div className="pager">
-        <div className="pageMarks">
-          {[0, 1].map((i) => (
-            <button
-              key={i}
-              aria-label={'Show styles ' + (i === 0 ? '1 to 6' : '7 to 12')}
-              className={i === index ? 'on' : ''}
-              onClick={() => set(i)}
-            />
-          ))}
-        </div>
-        <button
-          className="pageArrow"
-          title="Previous styles"
-          aria-label="Previous styles"
-          onClick={() => set(1 - index)}
-        >
-          <ChevronLeft />
-        </button>
-        <button
-          title="Next styles"
-          className="pageArrow"
-          aria-label="Next styles"
-          onClick={() => set(1 - index)}
-        >
-          <ChevronRight />
-        </button>
-      </div>
-      <button className={'uploadTile ' + (cut.style.id === 'custom' ? 'isCustom' : '')} onClick={upload}>
-        {cut.style.id === 'custom' ? (
-          <img src={cut.style.src} alt="Your reference" />
-        ) : (
-          <span className="upIcon">
-            <ImagePlus />
-          </span>
-        )}
-        <div>
-          <strong>Add a reference</strong>
-          <small>Pinterest · Instagram Reels · Photos &amp; videos</small>
-        </div>
-        <ChevronRight />
-      </button>
-    </div>
-  )
-}
-function Tile({ style: s, choose, active }) {
-  return (
-    <button
-      className={'tile ' + (active ? 'selected' : '')}
-      onClick={() => choose(s)}
-      aria-pressed={active}
-    >
-      <span>
-        <img src={s.src} draggable="false" alt="" />
-        {active && (
-          <i>
-            <Check />
-          </i>
-        )}
-      </span>
-      <strong>{s.name}</strong>
+    <button className="outline" onClick={() => go('photo')}>
+      <Plus />
+      New cut
     </button>
-  )
-}
-function AllStyles({ choose, close, cut }) {
-  const [filter, set] = useState('All')
-  return (
-    <Dialog large title="Style library" close={close}>
-      <div className="pills filters">
-        {['All', 'Short', 'Medium', 'Long'].map((f) => (
-          <button key={f} className={filter === f ? 'on' : ''} onClick={() => set(f)}>
-            {f}
-          </button>
-        ))}
-      </div>
-      <div className="tileGrid all">
-        {styles
-          .filter((s) => filter === 'All' || s.length === filter)
-          .map((s) => (
-            <Tile key={s.id} style={s} choose={choose} active={s.id === cut.style.id} />
-          ))}
-      </div>
-    </Dialog>
   )
 }
 function Saved({ saved, go, open, remove }) {
   return (
     <main className="saved">
       <Heading title="Saved cuts">
-        <button className="outline" onClick={() => go('studio')}>
-          <Plus />
-          Try a style
-        </button>
+        <SavedStart go={go} />
       </Heading>
       {!saved.length ? (
         <div className="empty">
@@ -230,7 +61,7 @@ function Saved({ saved, go, open, remove }) {
           <p>
             Save a look from the studio to bring its photos and haircut plan back to your next visit.
           </p>
-          <button className="primary" onClick={() => go('studio')}>
+          <button className="primary" onClick={() => go('photo')}>
             Open studio <ArrowRight />
           </button>
         </div>
@@ -242,7 +73,7 @@ function Saved({ saved, go, open, remove }) {
           <div className="savedGrid">
             {saved.map((s) => (
               <article key={s.id}>
-                <button className="savedPic" onClick={() => open(s, 'studio')}>
+                <button className="savedPic" onClick={() => open(s, 'preview')}>
                   <img src={s.finish || s.preview?.image || s.source} alt={s.title} />
                 </button>
                 <div className="row">
@@ -325,9 +156,11 @@ function SaveDialog({ cut, save, close }) {
   )
 }
 function App() {
-  const [cut, setCut] = useState(() => sample(styles[0])),
-    [config, setConfig] = useState({ enabled: false, cloud: false, key: '', vision: false }),
-    [page, setPage] = useState('studio'),
+  const [cut, setCut] = useState(emptyCut),
+    [config, setConfig] = useState({ enabled: false, cloud: false, key: '', vision: hosted }),
+    [page, setPage] = useState('photo'),
+    [resume, setResume] = useState('photo'),
+    [filters, setFilters] = useState('For you'),
     [modal, setModal] = useState(''),
     [person, setPerson] = useState({ customer: 'en-IN', barber: 'hi-IN' }),
     [toast, setToast] = useState(''),
@@ -339,7 +172,21 @@ function App() {
   const tick = useRef(0),
     timer = useRef(null)
   const [picker, setPicker] = useState({})
+  const [connecting, setConnecting] = useState(false)
+  function connect() {
+    ping()
+    setConnecting(true)
+  }
   const refs = cut.references || []
+  const profileChanged = Boolean(
+    cut.preview &&
+      cut.appliedHair &&
+      Object.keys(cut.appliedHair).some((key) => cut.hair?.[key] !== cut.appliedHair[key]),
+  )
+  const unlocked = !cut.source ? 0 : !cut.preview || profileChanged ? 1 : 3
+  const locationId = useRef(crypto.randomUUID())
+  const [pendingStyle, setPendingStyle] = useState(null)
+  const controller = useRef(null)
   function showRefs(options = {}) {
     if (busy) return
     if (!options.existing && refs.length >= 6)
@@ -364,7 +211,7 @@ function App() {
     notify('Removed from the reference list. Your preview is unchanged.')
   }
   useEffect(() => {
-    if (modal || page === 'saved') return
+    if (modal || page === 'saved' || page === 'photo') return
     function paste(e) {
       if (
         document.querySelector('dialog[open]') ||
@@ -401,13 +248,93 @@ function App() {
     setModal('')
     setErr('')
   }
-  function go(p) {
-    if (busy) return notify('Finish fitting the preview first.')
+  // Keep just the step in history. Portraits and the Sarvam key stay out of URLs and history entries.
+  function navigate(p, historyMode = history.state?.review ? 'replaceState' : 'pushState') {
     close()
+    if (p === 'saved' && page !== 'saved') setResume(page)
+    if (page !== p && historyMode) history[historyMode]({ cutSync: locationId.current, page: p }, '')
     setPage(p)
     window.scrollTo(0, 0)
   }
+  function go(p) {
+    if (busy) return notify('Finish fitting the preview first.')
+    if (steps.findIndex(([id]) => id === p) > unlocked) return
+    if (p === 'photo' && page === 'photo' && history.state?.review) return history.back()
+    navigate(p)
+  }
+  function cancelFit() {
+    tick.current++
+    controller.current?.abort()
+    setBusy(false)
+    setPendingStyle(null)
+    close()
+  }
+  useEffect(() => {
+    history.replaceState({ cutSync: locationId.current, page: 'photo' }, '')
+    history.scrollRestoration = 'manual'
+  }, [])
+  useEffect(() => {
+    const back = (e) => {
+      if (busy) cancelFit()
+      setConnecting(false)
+      const requested = e.state?.cutSync === locationId.current ? e.state.page : 'photo'
+      const step = steps.findIndex(([id]) => id === requested)
+      navigate(requested === 'saved' ? 'saved' : steps[Math.max(0, Math.min(unlocked, step))][0], null)
+    }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  })
+  useEffect(() => {
+    const heading = document.querySelector('main h1')
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+  }, [page])
+  function acceptPhoto(source, estimate, scan = false) {
+    if (source !== cut.source) {
+      const sample = source === demo
+      setCut({
+        source,
+        style: null,
+        shape: estimate?.shape,
+        hair: hairProfile(sample ? demoHair : estimate?.hair),
+        evidence: sample
+          ? 'Sample profile. Change any detail to try a different starting point.'
+          : estimate?.hair?.evidence,
+      })
+      setFilters('For you')
+    }
+    navigate('style')
+    if (scan) setModal('scan')
+  }
+  function enterManually() {
+    close()
+    requestAnimationFrame(() => document.querySelector('.styleStep select[name="hair-length"]')?.focus())
+  }
+  function acceptScan(profile) {
+    update(profile)
+    setFilters('For you')
+    close()
+    window.scrollTo(0, 0)
+    document.querySelector('.screenScroll')?.scrollTo(0, 0)
+  }
+  function changeHair(field, value) {
+    if (busy) return
+    // Preserve the active plan and its approvals until another cut is accepted.
+    // An earlier plan becomes available again if the edits are undone.
+    update({
+      hair: { ...hairProfile(cut.hair), [field]: value },
+      manual: [...new Set([...(cut.manual || []), field])],
+      evidence: cut.scan
+        ? 'Three views with your corrections.'
+        : ['length', 'sides'].includes(field)
+          ? ''
+          : cut.evidence,
+    })
+    setFilters('For you')
+  }
   function ping() {
+    if (hosted) return
     fetch('/api/status')
       .then((r) => r.json())
       .then((d) => setConfig((c) => ({ ...c, ...d })))
@@ -424,7 +351,7 @@ function App() {
   }, [config.vision, config.issue])
   useEffect(() => {
     ping()
-    fetch('/previews/stats.json')
+    fetch(asset('previews/stats.json'))
       .then((r) => r.json())
       .then(setStats)
       .catch(() => {})
@@ -439,95 +366,89 @@ function App() {
         barber: nativeLangs.includes(p.barber) ? p.barber : 'hi-IN',
       }))
   }, [config.enabled])
-  const sameSource = cut.source === demo
   const meta = cut.preview?.protectedPixels
     ? cut.preview
-    : cut.preview?.image?.startsWith('/previews/')
+    : cut.preview?.image?.startsWith(asset('previews/'))
       ? stats[cut.style.id]
       : null
-  async function fit(
-    style = cut.style,
-    source = cut.source,
-    adjust = defaultFit,
-    preserve = false,
-    item,
-  ) {
+  function startCut(style, item, preference) {
+    const advice = guidance(cut.hair, style, preference)
+    return {
+      source: cut.source,
+      hair: cut.hair,
+      appliedHair: cut.hair,
+      manual: cut.manual,
+      scan: cut.scan,
+      appliedProfile: { hair: cut.hair, manual: cut.manual, scan: cut.scan, evidence: cut.evidence },
+      evidence: cut.evidence,
+      shape: cut.shape,
+      advice,
+      style,
+      fit: defaultFit,
+      step: 0,
+      plan: advice.plan,
+      references: item ? withItem(item) : refs,
+    }
+  }
+  async function fit(style, { adjust, item } = {}) {
     const seq = ++tick.current
+    controller.current?.abort()
+    controller.current = new AbortController()
+    const { signal } = controller.current
+    if (!adjust && !item) setPendingStyle(style)
     setBusy(true)
     setErr('')
-    const next = preserve
-      ? { ...cut, fit: adjust }
-      : {
-          source,
-          style,
-          fit: adjust,
-          step: 0,
-          plan: planFor(style),
-          references: item ? withItem(item) : refs,
-        }
+    const next = adjust ? { ...cut, fit: adjust } : startCut(style, item)
     try {
-      let preview
-      if (
-        source === demo &&
-        style.id !== 'custom' &&
-        JSON.stringify(adjust) === JSON.stringify(defaultFit)
-      ) {
-        preview = sample(style).preview
-        await loadPreview(preview.image)
-      } else {
-        const [src, ref] = await Promise.all([inline(source), inline(style.src)])
-        const [result, estimate] = await Promise.all([
-          request('transfer', { source: src, reference: ref, ...adjust }),
-          style.id === 'custom' && !preserve
-            ? request('analyze', { source: ref }).catch(() => null)
-            : null,
-        ])
-        preview = result
-        if (style.id === 'custom' && !preserve) {
-          const match = styles.find((s) => s.id === estimate?.closestStyle)
-          next.plan = planFor(match || customStyle)
-          next.style = {
-            ...style,
-            detail: match
-              ? 'Closest outline — ' +
-                match.name +
-                '. We used its cut plan as a starting point. Check the sides, fringe and back together.'
-              : 'No clear match. Agree on the details in Edit plan using your reference.',
-          }
+      if (item) {
+        const estimate = await request('analyze', { source: item.image }, undefined, signal).catch(
+          () => null,
+        )
+        if (signal.aborted) return
+        const match = styles.find((s) => s.id === estimate?.closestStyle)
+        next.style = {
+          ...style,
+          closestStyle: match?.id,
+          detail: match
+            ? 'Closest outline — ' +
+              match.name +
+              '. We used its cut plan as a starting point. Check the sides, fringe and back together.'
+            : 'No clear match. Agree on the details in Edit plan using your reference.',
         }
-        if (preview.changedProtected !== 0) throw Error('Face check failed. Try a different photo.')
+        next.advice = guidance(next.hair, next.style)
+        next.plan = next.advice.plan
       }
+      const preview = await renderPreview(next.source, style, next.fit, signal, next.advice?.original)
       if (seq !== tick.current) return
       setCut({ ...next, preview })
-      close()
-      if (item && window.innerWidth <= 760)
-        document.querySelector('.stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      navigate('preview')
     } catch (e) {
       if (seq === tick.current) setErr(e.message)
     } finally {
-      if (seq === tick.current) setBusy(false)
+      if (seq === tick.current) {
+        setBusy(false)
+        setPendingStyle(null)
+      }
     }
   }
-  function choose(s) {
+  function choose(s, prepared, preference) {
+    if (busy) return
     close()
-    if (s.id === cut.style.id && s.src === cut.style.src && !busy) return
+    if (currentPreview(cut, s, preference)) return navigate('preview')
+    if (prepared) {
+      setCut({ ...startCut(s, null, preference), preview: prepared })
+      return navigate('preview')
+    }
     fit(s)
-    if (window.innerWidth <= 760)
-      document.querySelector('.stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   function photo(src) {
     const kind = modal
     close()
-    if (kind === 'extra' || kind === 'finish') {
-      update({ [kind]: src, ...(kind === 'extra' ? { step: 0 } : {}) })
-      notify(
-        kind === 'extra'
-          ? 'Angle added to the plan.'
-          : 'Finished photo added. Save your cut to keep it.',
-      )
-      return
-    }
-    fit(cut.style, src)
+    if (kind !== 'extra' && kind !== 'finish') return
+    update({ [kind]: src, ...(kind === 'extra' ? { step: 0 } : {}) })
+    notify(
+      kind === 'extra' ? 'Angle added to the plan.' : 'Finished photo added. Save your cut to keep it.',
+    )
   }
   async function save(title, copy) {
     const item = {
@@ -543,7 +464,9 @@ function App() {
     notify('Saved in this browser.')
   }
   function open(item, p) {
-    setCut(item)
+    const hair = item.hair || hairProfile(item.source === demo ? demoHair : null)
+    setCut({ ...item, hair, appliedHair: item.appliedHair || hair })
+    setFilters('For you')
     if (item.person)
       setPerson(
         config.enabled
@@ -553,13 +476,16 @@ function App() {
               barber: nativeLangs.includes(item.person.barber) ? item.person.barber : 'hi-IN',
             },
       )
-    go(p)
+    navigate(p)
   }
   async function remove() {
     try {
       await vault('delete', victim.id)
       setSaved((old) => old.filter((d) => d.id !== victim.id))
-      if (cut.id === victim.id) setCut(sample(styles[0]))
+      if (cut.id === victim.id) {
+        setCut(emptyCut())
+        setResume('photo')
+      }
       setVictim(null)
       close()
       notify('Cut deleted.')
@@ -568,87 +494,94 @@ function App() {
     }
   }
   const actions = {
-    onPhoto: () => setModal('source'),
+    onPhoto: () => go('photo'),
     onFit: () => setModal('fit'),
     onExpand: () => setModal('expand'),
   }
+  const strip = (
+    <ReferenceStrip refs={refs} inspect={(existing) => showRefs({ existing })} add={() => showRefs()} />
+  )
   return (
     <>
-      <Header {...{ page, go, settings, saved, config }} />
-      {page === 'studio' && (
-        <main className="studio">
-          <Heading title="Find your cut">
-            <button className="suggest" onClick={() => setModal('suggest')}>
-              <Sparkles />
-              Find my style
+      <Header {...{ page, go, settings, saved, config, unlocked, busy, resume }} />
+      <Salon page={page} notify={notify}>
+        {page === 'photo' && (
+          <PhotoStep source={cut.source} accept={acceptPhoto} resume={() => go('style')} />
+        )}
+        {page === 'style' && (
+          <StyleStep
+            {...{ cut, choose, filters, setFilters, strip, changeHair }}
+            scan={() => setModal('scan')}
+            undoHair={
+              profileChanged
+                ? () =>
+                    update(
+                      cut.appliedProfile || {
+                        hair: cut.appliedHair,
+                        manual: [],
+                        evidence: '',
+                        scan: null,
+                      },
+                    )
+                : null
+            }
+            onPhoto={actions.onPhoto}
+            suggest={() => setModal('suggest')}
+            upload={() => showRefs()}
+          />
+        )}
+        {page === 'preview' && (
+          <PreviewStep {...{ cut, go, actions, strip }} show={setModal} loading={busy} />
+        )}
+        {busy && pendingStyle && (
+          <Dialog title="Fitting your cut" close={cancelFit}>
+            <div className="fitPreview" role="status">
+              <img alt="" src={pendingStyle.src} />
+              <div>
+                <h3>{pendingStyle.name}</h3>
+                <p className="muted">
+                  <LoaderCircle className="spin" /> Preparing your preview…
+                </p>
+              </div>
+            </div>
+            <button className="outline wide" onClick={cancelFit}>
+              Cancel
             </button>
-          </Heading>
-          <div className="studioGrid">
-            <div className="stage">
-              <Compare cut={cut} {...actions} loading={busy} />
-              <div className="underPic">
-                <button onClick={() => setModal('protection')}>
-                  <ShieldCheck />
-                  Face protection <Help />
-                </button>
-                <span>{sameSource ? 'Sample model' : 'Your photo'}</span>
-              </div>
-              <ReferenceStrip
-                refs={refs}
-                inspect={(existing) => showRefs({ existing })}
-                add={() => showRefs()}
-              />
-            </div>
-            <div className="selection">
-              <Library
-                cut={cut}
-                choose={choose}
-                all={() => setModal('library')}
-                upload={() => showRefs()}
-              />
-              <div className="selectionActions">
-                <div className="btns">
-                  <button className="primary fill" disabled={busy} onClick={() => go('barber')}>
-                    Create barber plan
-                    <ArrowRight />
-                  </button>
-                  <button
-                    className="saveIcon"
-                    title="Save cut"
-                    aria-label="Save cut"
-                    disabled={busy}
-                    onClick={() => setModal('save')}
-                  >
-                    <Bookmark fill={cut.id ? 'currentColor' : 'none'} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </main>
-      )}
-      {page === 'barber' && (
-        <Barber
-          {...{ cut, update, config, notify, person, setPerson, settings }}
-          onBack={() => go('studio')}
-          onSave={() => setModal('save')}
-          onExtra={setModal}
-          onReference={showRefs}
-        />
-      )}
-      {page === 'saved' && (
-        <Saved
-          {...{ saved, go, open }}
-          remove={(s) => {
-            setVictim(s)
-            setModal('delete')
+          </Dialog>
+        )}
+        {page === 'barber' && (
+          <Barber
+            {...{ cut, update, config, notify, person, setPerson, settings, connect }}
+            onBack={() => go('preview')}
+            onSave={() => setModal('save')}
+            onExtra={setModal}
+            onReference={showRefs}
+          />
+        )}
+        {page === 'saved' && (
+          <Saved
+            {...{ saved, go, open }}
+            remove={(s) => {
+              setVictim(s)
+              setModal('delete')
+            }}
+          />
+        )}
+      </Salon>
+      {modal === 'guide' && (
+        <GuideDialog
+          {...{ cut, config, close }}
+          settings={() => {
+            ping()
+            setModal('guideSettings')
           }}
+          plan={() => go('barber')}
         />
       )}
-      {modal === 'library' && <AllStyles {...{ cut, choose, close }} />}
-      {['source', 'extra', 'finish'].includes(modal) && (
-        <UploadBox kind={modal} close={close} onPhoto={photo} />
+      {modal === 'guideSettings' && (
+        <SettingsModal {...{ config, setConfig, notify }} close={() => setModal('guide')} />
       )}
+      {['extra', 'finish'].includes(modal) && <UploadBox kind={modal} close={close} onPhoto={photo} />}
       {modal === 'ref' && (
         <ReferenceSheet
           {...picker}
@@ -659,7 +592,7 @@ function App() {
           attach={attach}
           remove={removeRef}
           tryOn={async (item) => {
-            await fit({ ...customStyle, src: item.image }, cut.source, defaultFit, false, item)
+            await fit({ ...customStyle, src: item.image }, { item })
           }}
         />
       )}
@@ -668,12 +601,21 @@ function App() {
           <Compare cut={cut} expanded />
         </Dialog>
       )}
-      {modal === 'suggest' && <Recommendation {...{ cut, config, choose, close }} />}
+      {modal === 'scan' && (
+        <HairScan {...{ cut, config, close }} apply={acceptScan} manual={enterManually} />
+      )}
+      {modal === 'suggest' && (
+        <Recommendation {...{ cut, config, choose, close, connect, changeHair }} />
+      )}
+      {connecting && (
+        <SettingsModal {...{ config, setConfig, notify }} close={() => setConnecting(false)} />
+      )}
       {modal === 'settings' && <SettingsModal {...{ close, config, setConfig, notify }} />}
       {modal === 'fit' && (
         <Fit
-          {...{ cut, close, error }}
-          apply={(a) => fit(cut.style, cut.source, a, true)}
+          {...{ cut, error }}
+          close={busy ? cancelFit : close}
+          apply={(adjust) => fit(cut.style, { adjust })}
           loading={busy}
         />
       )}
@@ -744,12 +686,16 @@ function App() {
         <Dialog title="Couldn’t fit the photo" close={close}>
           <Info>{error}</Info>
           <p>
-            Try a clear, front-facing portrait with the full hairline visible. Your last successful
-            preview is still here.
+            Choose another style or try a clear, front-facing photo with the entire hairline visible.
           </p>
-          <button className="primary wide" onClick={close}>
-            Back to studio
-          </button>
+          <div className="btns">
+            <button className="outline" onClick={() => go('photo')}>
+              Change photo
+            </button>
+            <button className="primary fill" onClick={() => go('style')}>
+              Back to styles
+            </button>
+          </div>
         </Dialog>
       )}
       {toast && (
@@ -759,10 +705,5 @@ function App() {
       )}
     </>
   )
-}
-async function loadPreview(url) {
-  const img = new Image()
-  img.src = url
-  await img.decode()
 }
 createRoot(document.getElementById('root')).render(<App />)

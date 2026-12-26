@@ -1,0 +1,7 @@
+# CPU. Tested with CPython 3.12 on Windows x64
+fastapi==0.121.3
+uvicorn==0.38.0
+mediapipe==0.10.32
+opencv-contrib-python==4.12.0.88
+numpy==2.2.6
+pillow==12.2.0

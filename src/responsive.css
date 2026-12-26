@@ -1,0 +1,875 @@
+h1 {
+  letter-spacing: -0.047em;
+  word-spacing: 0.015em;
+}
+h2,
+h3 {
+  letter-spacing: -0.035em;
+}
+.brand {
+  letter-spacing: -0.052em;
+}
+.compare .separator span {
+  top: 56%;
+}
+.planLine > div,
+.selection,
+.barberGrid > *,
+.stage,
+.lang,
+.selectionActions,
+.library,
+.thumbs {
+  min-width: 0;
+}
+.privacy,
+.dialogInner,
+.planLines,
+.bubble {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  .studio {
+    width: min(89%, clamp(950px, 136vh, 1140px));
+  }
+  .navIn {
+    height: 70px;
+  }
+  .headline {
+    margin: clamp(17px, 3.3vh, 30px) 0 clamp(16px, 2.9vh, 26px);
+  }
+  h1 {
+    font-size: clamp(44px, 6.3vh, 54px);
+  }
+  .libraryHead {
+    margin-bottom: 16px;
+  }
+  .tileGrid {
+    gap: 14px;
+  }
+  .tile {
+    gap: 7px;
+  }
+  .pager {
+    margin: 10px 0;
+  }
+  .selectionActions .btns {
+    margin-top: 15px;
+  }
+  .underPic {
+    padding-top: 12px;
+  }
+  .uploadTile {
+    padding: 11px 14px;
+  }
+  .selectionActions .primary,
+  .saveIcon {
+    min-height: 51px;
+  }
+}
+@media (min-width: 901px) and (max-height: 740px) {
+  .navIn {
+    height: 62px;
+  }
+  .headline {
+    margin: 16px 0;
+  }
+  .studio {
+    width: min(89%, 944px);
+  }
+  .libraryHead {
+    margin-bottom: 14px;
+  }
+  .tile span {
+    aspect-ratio: 1.2;
+  }
+  .libraryHead h2 {
+    font-size: 23px;
+  }
+  .uploadTile {
+    padding: 9px 14px;
+  }
+  .selectionActions .btns {
+    margin-top: 12px;
+  }
+  .tile {
+    gap: 6px;
+  }
+  .pager {
+    margin: 7px 0;
+  }
+}
+@media (max-width: 1100px) {
+  .navIn {
+    width: 92%;
+  }
+  .navIn nav {
+    gap: 25px;
+  }
+  .studioGrid,
+  .barberGrid {
+    gap: 32px;
+  }
+  .tileGrid {
+    gap: 13px;
+  }
+  .studio,
+  main {
+    width: 92%;
+  }
+  .uploadTile {
+    padding: 11px;
+  }
+  .tile {
+    font-size: 13px;
+  }
+  .uploadTile small {
+    font-size: 11.5px;
+  }
+  .btns {
+    gap: 10px;
+  }
+  .barberGrid .btns button {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  .imageActions,
+  .photoLabels {
+    left: 14px;
+    right: 14px;
+  }
+  .imageActions {
+    bottom: 14px;
+  }
+  .photoLabels {
+    top: 14px;
+  }
+  .uploadTile div {
+    gap: 3px;
+  }
+  .photoUpload {
+    padding: 0 14px;
+  }
+  .photoUpload,
+  .whiteIcon {
+    min-height: 39px;
+    height: 39px;
+  }
+  .whiteIcon {
+    width: 39px;
+  }
+  .libraryHead h2 {
+    font-size: 24px;
+  }
+  .stage .compare {
+    aspect-ratio: 0.94;
+  }
+  .headline {
+    gap: 10px;
+  }
+}
+@media (min-width: 761px) and (max-width: 930px) {
+  .navIn {
+    height: 67px;
+  }
+  .navIn nav {
+    gap: 20px;
+  }
+  .navIn nav button {
+    font-size: 13.5px;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 26px;
+  }
+  .brand img {
+    width: 33px;
+  }
+  .studioGrid {
+    gap: 26px;
+  }
+  .stage .compare {
+    aspect-ratio: 0.85;
+  }
+  .tileGrid {
+    gap: 13px 10px;
+  }
+  .tile {
+    font-size: 12px;
+  }
+  .tile span {
+    border-radius: 12px;
+  }
+  .tile i {
+    height: 18px;
+    width: 18px;
+    right: 5px;
+    top: 5px;
+  }
+  .pager {
+    margin: 8px 0;
+  }
+  .group {
+    gap: 8px;
+  }
+  .sectionHead h2 {
+    font-size: 23px;
+  }
+  .barberGrid {
+    grid-template-columns: 0.73fr 1fr;
+    gap: 28px;
+  }
+  .planLine {
+    grid-template-columns: 60px 1fr 15px;
+  }
+  .lang select {
+    font-size: 13px;
+  }
+  .consultBtns button {
+    font-size: 13px !important;
+  }
+  .pills button {
+    padding: 9px 11px;
+  }
+  .underPic {
+    font-size: 12px;
+  }
+  .thumbs button {
+    width: 48px;
+    height: 48px;
+  }
+  .imageActions .photoUpload {
+    font-size: 13px;
+  }
+  .imageActions .group {
+    gap: 4px;
+  }
+}
+@media (max-width: 760px) {
+  body {
+    padding-bottom: calc(73px + env(safe-area-inset-bottom));
+  }
+  .navIn {
+    display: flex;
+    justify-content: space-between;
+    height: 62px;
+  }
+  .navIn nav {
+    position: fixed;
+    z-index: 10;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    gap: 0;
+    background: #fffefa;
+    box-shadow: 0 -2px 16px #1d1b1509;
+    border-top: 1px solid var(--line);
+    height: calc(66px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .navIn nav button {
+    flex-direction: column;
+    font-size: 11.5px;
+    gap: 5px;
+    flex: 1;
+  }
+  .navIn nav .current {
+    color: var(--deep);
+  }
+  .navIn nav button.current::after {
+    top: 0;
+    bottom: auto;
+    height: 2px;
+    max-width: 64px;
+    margin: auto;
+  }
+  .navIn nav small {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 8px);
+    height: 16px;
+    min-width: 16px;
+    font-size: 10px;
+    line-height: 16px;
+    color: #fff;
+    background: var(--red);
+  }
+  .navIn nav svg {
+    width: 21px;
+    height: 21px;
+  }
+  .brand {
+    font-size: 26px;
+    gap: 4px;
+  }
+  .brand img {
+    width: 31px;
+  }
+  .settings {
+    width: 36px;
+    height: 36px;
+  }
+  .settings svg {
+    width: 18px;
+  }
+  .studio,
+  main,
+  .navIn {
+    width: min(calc(100% - 36px), 560px);
+  }
+  main {
+    margin-bottom: 19px;
+  }
+  .studioGrid,
+  .barberGrid {
+    display: block;
+  }
+  .headline {
+    margin: 20px 0 18px;
+  }
+  h1 {
+    font-size: clamp(32px, 8.4vw, 46px);
+  }
+  .suggest,
+  .headline .outline {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .suggest svg,
+  .headline .outline svg {
+    width: 16px;
+    height: 16px;
+  }
+  .compare,
+  .stage .compare {
+    aspect-ratio: 1.035;
+    border-radius: 20px;
+  }
+  .separator span {
+    width: 37px;
+    height: 37px;
+  }
+  .separator svg {
+    width: 14px;
+  }
+  .underPic {
+    padding: 10px 2px 0;
+    font-size: 12px;
+  }
+  .underPic button {
+    gap: 5px;
+  }
+  .underPic button svg:first-child {
+    width: 16px;
+  }
+  .compare .imageActions {
+    left: 12px;
+    right: 12px;
+    bottom: 13px;
+  }
+  .photoLabels {
+    top: 13px;
+    left: 13px;
+    right: 13px;
+  }
+  .photoLabels span {
+    padding: 5px 11px;
+    font-size: 11px;
+  }
+  .imageActions .group {
+    gap: 5px;
+  }
+  .whiteIcon {
+    width: 35px;
+  }
+  .whiteIcon,
+  .photoUpload {
+    height: 35px;
+    min-height: 35px;
+  }
+  .imageActions svg {
+    width: 17px;
+  }
+  .photoUpload {
+    font-size: 12px;
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .library {
+    margin-top: 24px;
+  }
+  .libraryHead {
+    margin-bottom: 16px;
+  }
+  .libraryHead h2 {
+    font-size: 23px;
+  }
+  .tileGrid {
+    gap: 14px 12px;
+  }
+  .tile {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .tile span {
+    border-radius: 12px;
+    aspect-ratio: 1.02;
+  }
+  .tile i {
+    width: 18px;
+    height: 18px;
+    top: 5px;
+    right: 5px;
+  }
+  .tile i svg {
+    width: 13px;
+  }
+  .tile.selected span {
+    box-shadow:
+      0 0 0 2px var(--bg),
+      0 0 0 3.5px var(--red);
+  }
+  .pager {
+    margin: 8px 0 10px;
+  }
+  .pageArrow {
+    height: 34px;
+    width: 34px;
+  }
+  .uploadTile {
+    gap: 10px;
+  }
+  .uploadTile small {
+    font-size: 11px;
+  }
+  .uploadTile strong {
+    font-size: 14px;
+  }
+  .selectionActions .btns {
+    margin-top: 12px;
+  }
+  .selectionActions .primary,
+  .saveIcon {
+    min-height: 50px;
+  }
+  .saveIcon {
+    width: 50px;
+  }
+  .intro,
+  .muted {
+    font-size: 13px;
+  }
+  .barber .headline h1 {
+    font-size: clamp(26px, 7.6vw, 40px);
+  }
+  .barber .headline .outline {
+    font-size: 11.5px;
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .barber .headline .group {
+    gap: 5px;
+  }
+  .barberVisual {
+    display: grid;
+    grid-template-columns: 1fr 56px;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .barberVisual .thumbs {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin: 2px 0 0;
+    gap: 9px;
+  }
+  .thumbs button {
+    width: 50px;
+    height: 50px;
+    flex: 0 0 auto;
+  }
+  .cardPhoto {
+    height: 100%;
+    align-self: start;
+    border-radius: 16px;
+  }
+  .cardPhoto img {
+    aspect-ratio: 1;
+    height: 100%;
+    object-fit: contain;
+  }
+  .cardPhoto > span {
+    font-size: 11px;
+    padding: 5px 10px;
+    top: 9px;
+    left: 9px;
+  }
+  .barberVisual h2,
+  .barberVisual p {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .barberVisual h2 {
+    font-size: 23px;
+    margin-top: 4px;
+  }
+  .barberVisual p {
+    margin-top: -6px;
+  }
+  .barberVisual .print {
+    grid-column: 1/-1;
+    margin: 0;
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .languages {
+    padding: 11px 12px;
+  }
+  .lang select {
+    font-size: 14px;
+  }
+  .sectionHead {
+    margin: 20px 0 7px;
+  }
+  .sectionHead h2 {
+    font-size: 23px;
+  }
+  .group {
+    gap: 7px;
+  }
+  .small {
+    font-size: 12px;
+    padding: 5px 10px;
+    gap: 4px;
+  }
+  .planLine {
+    grid-template-columns: 64px 1fr 12px;
+    gap: 6px;
+  }
+  .planLine strong {
+    font-size: 14px;
+  }
+  .planLine p {
+    font-size: 12px;
+  }
+  .btns button {
+    padding: 8px 11px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .sheet .btns button {
+    font-size: 13px;
+  }
+  .btns button svg {
+    width: 17px;
+  }
+  .sheet .checkPanel {
+    padding: 14px;
+  }
+  .dialogInner {
+    padding: 18px 19px 22px;
+  }
+  .dialogInner > header {
+    margin-bottom: 14px;
+  }
+  .dialogInner > header h2 {
+    font-size: 23px;
+  }
+  .tileGrid.all {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+  .dialogInner .tile {
+    font-size: 11px;
+  }
+  .pills {
+    gap: 5px;
+  }
+  .pills button {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  .pills.filters {
+    margin-bottom: 16px;
+  }
+  .pills.filters button {
+    padding: 7px 10px;
+  }
+  .fitRow {
+    grid-template-columns: 68px 1fr 39px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .fitRow b {
+    font-size: 12px;
+  }
+  .fitPreview img {
+    width: 88px;
+    height: 90px;
+  }
+  .savedGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+  .savedGrid h3 {
+    font-size: 19px;
+  }
+  .savedGrid small {
+    font-size: 11px;
+  }
+  .savedGrid .icon {
+    width: 30px;
+  }
+  .savedGrid .row {
+    align-items: start;
+    gap: 4px;
+  }
+  .savedGrid .outline {
+    font-size: 12px;
+    padding: 6px 8px;
+    gap: 4px;
+    margin-top: 10px;
+    min-height: 40px;
+  }
+  .savedGrid .outline svg {
+    width: 16px;
+  }
+  .toast {
+    bottom: 90px;
+  }
+}
+@media (max-width: 370px) {
+  .studio,
+  main,
+  .navIn {
+    width: calc(100% - 26px);
+  }
+  h1 {
+    font-size: 28px;
+  }
+  .suggest {
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  .library .tile {
+    font-size: 11px;
+  }
+  .imageActions .photoUpload {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .whiteIcon {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .barber .headline h1 {
+    font-size: 25px;
+  }
+  .barber .headline .outline {
+    padding: 0 7px;
+  }
+  .barber .headline .outline:first-child svg,
+  .consultBtns svg {
+    display: none;
+  }
+  .sectionHead h2 {
+    font-size: 20px;
+  }
+  .sectionHead button {
+    padding: 5px 8px;
+  }
+  .pills button,
+  .pills.filters button {
+    font-size: 11px;
+    padding: 7px 8px;
+  }
+  .barberVisual {
+    grid-template-columns: 1fr 42px;
+  }
+  .thumbs button {
+    width: 42px;
+    height: 42px;
+    font-size: 9px;
+  }
+  .dialogInner .tileGrid.all {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dialogInner {
+    padding: 15px;
+  }
+  .btns button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .libraryHead,
+  .headline {
+    gap: 7px;
+  }
+  .tileGrid {
+    gap: 10px;
+  }
+}
+.stage {
+  scroll-margin-top: 15px;
+}
+.topR {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.connect {
+  color: #5f5e58;
+  letter-spacing: -0.01em;
+  font-size: 13px;
+  min-height: 34px;
+}
+.connect span {
+  display: block;
+  border: 1.5px solid #817f74;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.connect:hover {
+  color: var(--ink);
+}
+.connect span.activeDot {
+  background: #388161;
+  border-color: #388161;
+}
+@media (max-width: 960px) and (min-width: 761px) {
+  .connect {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .connect {
+    font-size: 12px;
+  }
+  .topR {
+    gap: 10px;
+  }
+  .connect span {
+    width: 7px;
+    height: 7px;
+  }
+}
+@media (max-width: 360px) {
+  .connect {
+    display: none;
+  }
+}
+.removeAngle {
+  grid-column: 1/-1;
+  justify-self: start;
+  margin: 0 0 10px;
+}
+@media (max-width: 470px) {
+  .barber .headline .outline:first-child {
+    display: none;
+  }
+  .barber .headline .outline,
+  .barber .headline h1 {
+    white-space: nowrap;
+  }
+  .barberVisual {
+    grid-template-columns: minmax(0, 1fr) 46px;
+  }
+  .thumbs button {
+    width: 44px;
+    height: 44px;
+  }
+  .barberVisual:has(.thumbs button:nth-child(6)) .thumbs button {
+    width: 40px;
+    height: 40px;
+    font-size: 10px;
+  }
+  .barberVisual:has(.thumbs button:nth-child(6)) .thumbs {
+    gap: 7px;
+  }
+}
+@media print {
+  .removeAngle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media print {
+  body {
+    background: white;
+    padding: 0;
+  }
+  .navWrap,
+  .headline button,
+  .languages,
+  .sectionHead .group,
+  .btns,
+  .textBtn,
+  .print,
+  .thumbs button:last-child,
+  .checkPanel,
+  .planLine svg,
+  .toast {
+    display: none !important;
+  }
+  .headline {
+    margin: 12px 0 25px;
+  }
+  .barberGrid {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    gap: 30px;
+  }
+  .barberVisual {
+    display: block;
+  }
+  .barberVisual .thumbs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 15px 0;
+  }
+  .barberVisual .cardPhoto,
+  .cardPhoto img {
+    height: auto;
+  }
+  .barberVisual p {
+    margin-top: 10px;
+  }
+  .planLine {
+    grid-template-columns: 60px 1fr;
+    font-size: 13px;
+  }
+  .sectionHead {
+    margin-top: 0;
+  }
+  .barber {
+    width: 100%;
+    margin: 0;
+  }
+  .planLine p {
+    font-size: 12px;
+  }
+  .barber .headline h1 {
+    font-size: 31px;
+  }
+  button {
+    break-inside: avoid;
+  }
+  .headline:after {
+    content: 'CutSync';
+    font-size: 25px;
+    letter-spacing: -1px;
+    font-weight: 800;
+  }
+}

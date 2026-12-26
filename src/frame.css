@@ -1,0 +1,86 @@
+.frameStage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ink);
+  color: white;
+}
+.frameStage video {
+  width: 100%;
+  object-fit: contain;
+  height: clamp(160px, 41dvh, 420px);
+}
+.frameStage > span,
+.frameOverlay {
+  position: absolute;
+}
+.frameOverlay {
+  inset: 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 12px;
+}
+.frameOverlay svg {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  background: #1119;
+}
+.frameOverlay:focus-visible {
+  outline-offset: -4px;
+}
+.frameRange {
+  display: block;
+  width: 100%;
+  accent-color: var(--red);
+  margin: 6px 0 2px;
+  height: 30px;
+  cursor: pointer;
+}
+.frameTools,
+.frameTools > div {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.frameTools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.frameTools button {
+  height: 38px;
+  width: 38px;
+  border-radius: 50%;
+}
+.frameTools button:not(:disabled):hover {
+  background: var(--pale);
+}
+.frameTools .framePlay {
+  background: var(--ink);
+  color: white;
+}
+.frameTools .framePlay:not(:disabled):hover {
+  background: #3b3937;
+}
+.frameTools button svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+.frameTools span {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.frameTools b {
+  color: var(--ink);
+}
+.framePicker .smallNote {
+  display: block;
+}
+.framePicker:has(.error) .frameStage {
+  display: none;
+}

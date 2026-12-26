@@ -1,0 +1,314 @@
+.refSheet .sourceTitle,
+.refSource,
+.pasteLine,
+.cropTools,
+.mediaMarks,
+.refList {
+  display: flex;
+  align-items: center;
+}
+.sourceTitle {
+  gap: 7px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.sourceTitle label {
+  margin-left: 3px;
+}
+.pinMark {
+  width: 21px;
+  height: 21px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #cc1534;
+  font:
+    italic bold 18px/1 Georgia,
+    serif;
+  flex-shrink: 0;
+  padding-right: 1px;
+}
+.igMark {
+  color: #bb325e;
+  stroke-width: 2.2;
+}
+.pasteLine {
+  gap: 9px;
+  border: 1px solid #cbc9bf;
+  border-radius: 13px;
+  background: white;
+  padding: 12px 13px;
+}
+.pasteLine:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px #ef472516;
+}
+.pasteLine input {
+  padding: 0;
+  background: none;
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  border: none;
+  outline: none;
+}
+.pasteLine svg {
+  width: 18px;
+  height: 18px;
+  color: #74716d;
+}
+.refSource {
+  justify-content: flex-start;
+  width: fit-content;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  margin-top: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.refSource:hover span {
+  text-decoration: underline;
+}
+.refSource svg:last-child {
+  width: 14px;
+  height: 14px;
+}
+.refSource .pinMark {
+  height: 17px;
+  width: 17px;
+  font-size: 15px;
+}
+.refSource .igMark {
+  width: 17px;
+  height: 17px;
+}
+.refSheet .btns {
+  margin: 14px 0;
+}
+.linkOptions .btns button {
+  padding: 9px 8px;
+  min-height: 42px;
+  font-size: 14px;
+}
+.socialHelp,
+.lookupNote {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 11px 0 0;
+  line-height: 1.5;
+}
+.lookupNote {
+  background: #f8e9d3;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #7b441c;
+}
+.orRule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #696863;
+  margin: 18px 0 12px;
+}
+.orRule:before,
+.orRule:after {
+  content: '';
+  height: 1px;
+  background: #d9d6ce;
+  flex: 1;
+}
+.refSheet .drop {
+  margin: 0 0 12px;
+  min-height: 132px;
+}
+.takeRef {
+  display: flex;
+  margin: auto;
+  padding: 6px 0;
+}
+.mediaMarks {
+  gap: 8px;
+}
+.mediaMarks svg {
+  width: 24px;
+  height: 24px;
+}
+.referenceViewport {
+  background: #efede7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.cropArea {
+  position: relative;
+  user-select: none;
+  overflow: hidden;
+  max-width: 100%;
+}
+.cropArea img {
+  max-height: min(37dvh, 350px);
+  width: auto;
+  margin: auto;
+  pointer-events: none;
+}
+.cropArea.drawing {
+  touch-action: none;
+  cursor: crosshair;
+}
+.cropBounds {
+  position: absolute;
+  box-shadow: 0 0 0 900px #110f0d98;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+.cropBounds:after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: 1px solid #18161370;
+}
+.cropTools {
+  margin: 12px 0;
+  gap: 12px;
+}
+.cropTools button {
+  flex-shrink: 0;
+}
+.cropActive {
+  color: var(--deep);
+  border-color: var(--red);
+}
+.cropTools small {
+  font-size: 12px;
+}
+.refActions .row {
+  margin-top: 17px;
+}
+.refActions .outline.wide {
+  margin-top: 9px;
+}
+.refStrip {
+  margin: 13px 0 4px;
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.refStrip b,
+.refStrip .textBtn {
+  font-size: 13px;
+}
+.refList {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.refList button {
+  border-radius: 11px;
+  width: 58px;
+  height: 58px;
+  border: 1px solid var(--line);
+  background: #fff;
+  position: relative;
+}
+.refList button:focus-visible,
+.refList button:hover {
+  border-color: var(--red);
+}
+.refList button > img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.refList button > i {
+  background: white;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  border-radius: 50%;
+}
+.refList i .pinMark,
+.refList i .igMark {
+  width: 14px;
+  height: 14px;
+  font-size: 12px;
+}
+.addBoard {
+  grid-column: 1/-1;
+  margin: 4px 0 0;
+  justify-self: start;
+}
+.printSource {
+  display: none;
+}
+@media (max-width: 760px) {
+  .pasteLine input {
+    font-size: 16px;
+  }
+  .pasteLine input::placeholder {
+    font-size: 13px;
+  }
+  .refList button {
+    height: 45px;
+    width: 45px;
+  }
+  .refList {
+    gap: 8px;
+  }
+  .refSheet .drop {
+    min-height: 112px;
+  }
+  .sourceTitle {
+    font-size: 13px;
+  }
+  .refActions .textBtn {
+    font-size: 13px;
+  }
+  .cropTools small {
+    font-size: 11.5px;
+  }
+}
+@media print {
+  .refList {
+    display: block;
+  }
+  .refList button {
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    justify-content: start;
+    break-inside: avoid;
+    margin: 4px 0;
+    gap: 5px;
+  }
+  .refList button > img {
+    width: 44px;
+    height: 44px;
+  }
+  .refList button > i {
+    display: none;
+  }
+  .printSource {
+    display: block;
+    font-size: 10px;
+    word-break: break-all;
+    text-align: left;
+  }
+  .refStrip .addRef,
+  .addBoard {
+    display: none;
+  }
+}

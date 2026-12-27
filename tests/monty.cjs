@@ -73,7 +73,7 @@ async function run() {
   const key = 'monty-test-only'
   const spoken = []
   const errors = []
-  const origin = 'http://127.0.0.1:4811'
+  const origin = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
   const browser = await chromium.launch({
     headless: true,
     channel: 'chrome',

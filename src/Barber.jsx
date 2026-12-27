@@ -26,6 +26,8 @@ import Voice from './Voice'
 import { MontyActor } from './MontyActor'
 import { Heading, CutMap } from './Monty'
 import { ReferenceStrip } from './References'
+import { useStage } from './shop/stage'
+import { play } from './shop/sound'
 import './handoff.css'
 
 const labels = ['Top', 'Sides', 'Skin fade', 'Fringe', 'Neckline']
@@ -38,10 +40,13 @@ function PlanEdit({ cut, apply, close, field }) {
     selected.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   const [draft, set] = useState(cut.plan)
+  const [part, setPart] = useState(field)
+  // The customer in the chair shows every change before it is accepted.
+  useStage({ draft, field: part || 'fringe' })
   const reason = detectConflict(cut.plan, draft)
   const bad = draft.sides === 'natural' && draft.skin
   return (
-    <Dialog title="Edit haircut plan" close={close}>
+    <Dialog title="Edit haircut plan" close={close} aside>
       <p className="muted intro">
         Agree on exact lengths together before cutting. Changes restart the checkpoints.
       </p>
@@ -55,7 +60,10 @@ function PlanEdit({ cut, apply, close, field }) {
                 ref={field === k && String(cut.plan[k]) === value ? selected : null}
                 aria-pressed={String(draft[k]) === value}
                 className={String(draft[k]) === value ? 'on' : ''}
-                onClick={() => set({ ...draft, [k]: k === 'skin' ? value === 'true' : value })}
+                onClick={() => {
+                  setPart(k)
+                  set({ ...draft, [k]: k === 'skin' ? value === 'true' : value })
+                }}
               >
                 {label}
               </button>
@@ -473,12 +481,16 @@ export default function Barber({
   const audioNote =
     extra?.[language]?.note || localHairNote(cut, a.used) || (a.used === english ? plan.note : '')
   const checking = step > 0 && step < 4
+  // Pointing at a line of the plan turns the chair to that part of the head.
+  const [pointed, point] = useState(null)
+  useStage({ field: step ? null : pointed })
   const panel = useRef(null)
   const approval = useRef(null)
   const previousStep = useRef(step)
   useEffect(() => {
     if (previousStep.current === step) return
     previousStep.current = step
+    play(step === 4 ? 'bell' : 'stamp')
     const target = step ? panel.current : approval.current
     if (!target) return
     target.focus({ preventScroll: true })
@@ -489,39 +501,15 @@ export default function Barber({
   }, [step])
 
   return (
-    <main className="barber handoff">
-      <Heading title={checking ? 'Check your cut' : step === 4 ? 'Finished cut' : 'Show your barber'}>
-        <div className="group tools">
-          <button
-            className="outline small returnPreview"
-            onClick={onBack}
-            aria-label="Back to preview"
-            title="Back to preview"
-          >
-            <ArrowLeft />
-            <span>Back to preview</span>
-          </button>
-          <button
-            className="outline small print"
-            aria-label="Print or save PDF"
-            title="Print or save PDF"
-            onClick={() => window.print()}
-          >
-            <Printer />
-          </button>
-          {step !== 4 && (
-            <button
-              className="outline small savePlan"
-              onClick={onSave}
-              aria-label="Save cut"
-              title="Save cut"
-            >
-              <Bookmark fill={cut.id ? 'currentColor' : 'none'} />
-              <span>Save cut</span>
-            </button>
-          )}
-        </div>
-      </Heading>
+    <main className="barber handoff" data-step={step}>
+      <svg className="leaders" aria-hidden="true">
+        {options.map((k) => (
+          <g key={k} className={pointed === k ? 'on' : ''}>
+            <path data-anchor={'leader:' + k} />
+            <circle r="5" />
+          </g>
+        ))}
+      </svg>
       <div className={'barberGrid' + (step ? ' inProgress' : '')}>
         <div className="barberVisual">
           <button className="cardPhoto" aria-label="Enlarge haircut" onClick={() => setModal('photo')}>
@@ -609,7 +597,42 @@ export default function Barber({
             add={() => onReference()}
           />
         </div>
-        <div className="sheet">
+        <section className="sheet dialogue">
+          <span className="namePlate">Monty</span>
+          <Heading
+            title={checking ? 'Check your cut' : step === 4 ? 'Finished cut' : 'Show your barber'}
+          >
+            <div className="group tools">
+              <button
+                className="outline small returnPreview"
+                onClick={onBack}
+                aria-label="Back to preview"
+                title="Back to preview"
+              >
+                <ArrowLeft />
+                <span>Back to preview</span>
+              </button>
+              <button
+                className="outline small print"
+                aria-label="Print or save PDF"
+                title="Print or save PDF"
+                onClick={() => window.print()}
+              >
+                <Printer />
+              </button>
+              {step !== 4 && (
+                <button
+                  className="outline small savePlan"
+                  onClick={onSave}
+                  aria-label="Save cut"
+                  title="Save cut"
+                >
+                  <Bookmark fill={cut.id ? 'currentColor' : 'none'} />
+                  <span>Save cut</span>
+                </button>
+              )}
+            </div>
+          </Heading>
           <div className="languages">
             {choose('customer')}
             <Languages aria-hidden="true" />
@@ -731,33 +754,6 @@ export default function Barber({
               </button>
             </div>
           </div>
-          <div className="planLines">
-            {a.lines.map((l, i) => (
-              <button key={i} className="planLine" onClick={() => openEditor(options[i])}>
-                <span>
-                  <i aria-hidden="true">{i + 1}</i>
-                  {labels[i]}
-                </span>
-                <div>
-                  <strong lang={a.used}>{l}</strong>
-                  {different && <p lang={b.used}>{b.lines[i]}</p>}
-                </div>
-                <ChevronRight />
-              </button>
-            ))}
-          </div>
-          {plan.note && (
-            <div className="note">
-              <b>
-                Extra instructions
-                {!extra?.[language]?.note && !localHairNote(cut, language) && language !== english
-                  ? ' · Original English'
-                  : ''}
-              </b>
-              <p>{a.note}</p>
-              {a.note !== b.note && <p>{b.note}</p>}
-            </div>
-          )}
           {step === 0 && (
             <div className="btns consultBtns">
               <button className="outline fill" onClick={() => setModal('talk')}>
@@ -774,7 +770,43 @@ export default function Barber({
               </button>
             </div>
           )}
+        </section>
+        <div className="planLines">
+          {a.lines.map((l, i) => (
+            <button
+              key={i}
+              className="planLine"
+              data-tag={options[i]}
+              onPointerEnter={(e) => e.pointerType !== 'touch' && point(options[i])}
+              onPointerLeave={() => point(null)}
+              onFocus={() => point(options[i])}
+              onBlur={() => point(null)}
+              onClick={() => openEditor(options[i])}
+            >
+              <span>
+                <i aria-hidden="true">{i + 1}</i>
+                {labels[i]}
+              </span>
+              <div>
+                <strong lang={a.used}>{l}</strong>
+                {different && <p lang={b.used}>{b.lines[i]}</p>}
+              </div>
+              <ChevronRight />
+            </button>
+          ))}
         </div>
+        {plan.note && (
+          <div className="note">
+            <b>
+              Extra instructions
+              {!extra?.[language]?.note && !localHairNote(cut, language) && language !== english
+                ? ' · Original English'
+                : ''}
+            </b>
+            <p>{a.note}</p>
+            {a.note !== b.note && <p>{b.note}</p>}
+          </div>
+        )}
       </div>
       {modal === 'map' && (
         <CutMap

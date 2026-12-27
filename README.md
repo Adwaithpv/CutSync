@@ -43,18 +43,21 @@ Use `npm run dev` for hot reload during development. For manual installs without
 
 ## Inside Monty’s Hair Saloon
 
-CutSync opens inside a neighbourhood barbershop in 1994. The shop fills the screen. The camera, styles, preview and barber plan share a floating window beside the customer. Scroll inside it for more tools.
+CutSync opens inside a neighbourhood barbershop in 1994. The whole visit happens inside the shop, like a scene in a game. Monty talks to you from the box at the bottom, and the camera moves to wherever the next step takes place.
 
-- Drag the dotted grip to move the window. Double-click it or press Home while the grip is focused to return it beside the chair. Arrow keys move it in small steps.
-- Use the minus button to hide the window without losing your cut. The button at the right enlarges it. Press Escape to leave the enlarged view.
-- On phones, the window opens below the faces. Swipe the handle up for more space or down to return to the shop.
-
-- Move the pointer across the shop or drag across it to change the camera angle slightly. Use the magnifying glass to switch between the wide and close-up views. Tap the TV to switch between cricket and a test card.
-- The pause button at the top stops the shop animation. The scene also honours your system preference for reduced motion. On browsers without WebGL 2, the shop plays a short render of the same scene. Camera movement and zoom require live rendering.
+- **Photo.** The chair is empty. Take a photo with the stand camera or upload one, check it in the mirror, and a customer sits down.
+- **Style.** The cuts hang as framed pictures on the board. Point at one and the customer in the chair wears it. **Your hair today** sets the hair they start with.
+- **Preview.** Monty cuts, the chair turns to the mirror, and your before and after appears in the glass.
+- **Barber plan.** Top, sides, skin fade, fringe and neckline are pinned to the customer's head. Point at a line to turn the chair to it. Select it to change it, and the hair in the chair changes too.
+- Drag the customer to spin the chair. The camera, radio, TV, saved-cuts album and bell in the shop can be clicked. Every one of these also has an ordinary button, so the app works with a keyboard and a screen reader.
+- On phones, the shop stays at the top and the controls sit in a sheet below it.
+- The bell button at the top turns the short shop sounds off or on.
+- Tap the TV to switch between cricket and a test card.
+- The pause button at the top stops the shop animation. The scene also honours your system preference for reduced motion. On browsers without WebGL 2, the shop plays a short render of the same scene. The moving camera, the pictures on the wall and the pinned labels require live rendering. Without it, the same controls appear as ordinary panels.
 - Turn **Salon Radio** on at the speaker knob. Drag the radio dial to change volume. The music is an original instrumental, *Afternoon at Monty’s*. The radio starts off and pauses while Monty speaks, during microphone use and when the tab is hidden.
-- The people and chair use Three.js. The barber reaches with jointed arms, opens and closes the shears and lifts a comb over the customer's hair. The seated character turns, blinks and breathes. This scene uses two fictional studio characters. Taking a photo personalises the preview and hair advice in the console. It does not put your face on the 3D customer.
+- The people and chair use Three.js. The barber reaches with jointed arms, opens and closes the shears and lifts a comb over the customer's hair. The seated character turns, blinks and breathes. This scene uses two fictional studio characters. Taking a photo personalises the preview and hair advice. The 3D customer takes on the hair you describe and the cut you pick, but not your face.
 
-The interior and counter are photographic layers. Monty and the customer are full 3D figures. Their heads are fitted to 468 landmarks of two synthetic portraits, which also supply the skin. Hair, moustache and brows are grown strand by strand. The shirt, apron, towel and cape were cut and simulated as cloth. Monty has a skeleton: his hands follow the shears and the comb, and the elbows and shoulders follow the hands. Both figures blink, smile and look around. Skin, cloth, hair and eyes each have their own shading, and the room is reflected in chrome and eyes. The renderer uses the depth of the moving surfaces to shade the spaces between fingers, fabric and face. Smaller screens use fewer strands and lighting samples. The camera stays near the front, and the figures are not finished below the counter.
+The room is a 3D set built in `src/shop/Room3D.js`. The wall, sign and calendar carry the photographic textures, and the mirror, counter, chairs, TV, radio, camera and bottles have real depth. Monty and the customer are full 3D figures. Their heads are fitted to 468 landmarks of two synthetic portraits, which also supply the skin. Hair, moustache and brows are grown strand by strand. `src/shop/look.js` describes each cut and each line of the plan in lengths, and `src/shop/Hair3D.js` regrows the customer's hair to match, fades included. The shirt, apron, towel and cape were cut and simulated as cloth. Monty has a skeleton: his hands follow the shears and the comb, and the elbows and shoulders follow the hands. Both figures blink, smile and look around. Skin, cloth, hair and eyes each have their own shading, and the room is reflected in chrome and eyes. The renderer uses the depth of the moving surfaces to shade the spaces between fingers, fabric and face. Smaller screens use fewer strands and lighting samples.
 
 The figures are in `public/salon/cast`. [The studio notes](studio/README.md) explain how to rebuild them.
 

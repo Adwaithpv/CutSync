@@ -1,0 +1,2068 @@
+/* The haircut is played inside the shop. The 3D scene fills the screen and
+   leaves the `.stageArea` free of panels. Anything with data-anchor follows a
+   thing in the room through --ax, --ay, --aw and --ah, set by Shop3D. */
+@media screen {
+  :root {
+    --nav-h: clamp(58px, 8.4dvh, 84px);
+    --hud-inset: clamp(14px, 2.45vw, 55px);
+  }
+  .navWrap.flowHeader {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 10;
+    height: var(--nav-h);
+    border: 0;
+    margin: 0;
+    color: #fff3d7;
+    background: linear-gradient(#040e0edb, #07131178 58%, transparent);
+  }
+  .flowHeader::after {
+    content: none;
+  }
+  .flowHeader .flowBar {
+    width: auto;
+    margin-inline: var(--hud-inset);
+    height: 100%;
+    position: static;
+  }
+  .flowHeader .brand {
+    filter: drop-shadow(0 2px 3px #110703);
+  }
+  .flowHeader .progressRail,
+  .flowHeader .barTools button {
+    color: #ffedc8;
+    background: linear-gradient(#193d36e8, #0d261fee), var(--flecks);
+    border: 1px solid #ebc9839c;
+    box-shadow:
+      0 2px 7px #19080566,
+      inset 0 1px #ffedbd30,
+      0 0 0 1px #210e0580;
+    border-radius: 40px;
+    backdrop-filter: blur(7px);
+  }
+  .flowHeader .progressRail {
+    padding: 0 16px;
+  }
+  .flowHeader .progressRail button {
+    height: 42px;
+  }
+  .flowHeader .barTools {
+    gap: 10px;
+  }
+  .flowHeader .barTools button {
+    height: 38px;
+    min-height: 0;
+  }
+  .flowHeader .barTools .savedAccess {
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .flowHeader .barTools .settings,
+  .flowHeader .barTools .motionSwitch {
+    width: 38px;
+  }
+  .flowHeader .barTools button:hover {
+    background: #19473e;
+    color: #ffdc89;
+  }
+
+  /* ---------- the room ---------- */
+  .salonRoom {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: clip;
+    isolation: isolate;
+    background: #1b120c;
+    --pad: clamp(12px, 1.4vw, 24px);
+    --frame: 0 0 0 2px #c99a54, 0 0 0 7px #143a32, 0 0 0 8px #e0b66c88, 0 14px 34px 4px #0d0502b0;
+  }
+  .shopScene,
+  .shopPhoto,
+  .shopPhoto > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .shopImage {
+    object-fit: cover;
+    object-position: 28% 40%;
+    transition: opacity 0.5s;
+    filter: brightness(0.8);
+  }
+  .shopPoster {
+    object-fit: contain;
+    object-position: 26% 100%;
+  }
+  .shopCast {
+    opacity: 0;
+    touch-action: pan-y;
+    transition: opacity 0.6s;
+    user-select: none;
+  }
+  .shopPhoto[data-renderer='live'] .shopCast {
+    opacity: 1;
+  }
+  .shopPhoto[data-renderer='live'] .shopImage {
+    opacity: 0;
+  }
+  .shopScene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(transparent 68%, #120702b0),
+      radial-gradient(ellipse at 50% 45%, transparent 58%, #12070288);
+  }
+  .stageArea {
+    position: absolute;
+    pointer-events: none;
+    inset: var(--nav-h) 0 230px;
+  }
+  .tvSet {
+    position: absolute;
+    left: var(--ax, -999px);
+    top: var(--ay, 0);
+    width: var(--aw, 0);
+    height: var(--ah, 0);
+  }
+  .salonRoom:not([data-renderer='live']) .tvSet {
+    display: none;
+  }
+  .tvSet button {
+    --tv-x: 0;
+    --tv-y: 0;
+    --tv-w: 100%;
+    --tv-h: 100%;
+    opacity: 0;
+  }
+  .tvSet:has(button:focus-visible) {
+    outline: 3px solid #ffd477;
+    border-radius: 8px;
+  }
+  .screenScroll {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .studioScreen,
+  .studioScreen > main {
+    height: 100%;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .studioScreen > main {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    animation: none;
+  }
+  .studioScreen dialog {
+    pointer-events: auto;
+  }
+  .studioScreen :is(.dialogue, .ticket, .hairProfile, .tile, .galleryHead, .planLine, button, select) {
+    pointer-events: auto;
+  }
+  .salonRoom[data-busy='true'] .studioScreen > main {
+    visibility: hidden;
+  }
+
+  /* ---------- labels in the room ---------- */
+  .propTags > span,
+  .propTags > .speech {
+    position: absolute;
+    left: 0;
+    top: 0;
+    translate: calc(var(--ax, -999px) - 50%) calc(var(--ay, 0px) - 100% - 16px);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .propTags > span {
+    padding: 5px 12px 6px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fff0cd;
+    background: #0e2e27e8;
+    border: 1px solid #e9bf76;
+    box-shadow: 0 3px 9px #0a0502a0;
+    transition:
+      background 0.15s,
+      color 0.15s,
+      scale 0.15s;
+  }
+  .propTags > span.on {
+    background: #ffd98f;
+    color: #2b1506;
+    scale: 1.1;
+  }
+  .propTags b {
+    margin-left: 7px;
+    padding: 1px 7px;
+    border-radius: 9px;
+    background: #b4291d;
+    color: #fff4d8;
+  }
+  .propTags > .speech {
+    max-width: 270px;
+    white-space: normal;
+    margin: 0;
+    padding: 11px 16px;
+    font: italic 640 17px/1.3 var(--poster);
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid #143a32;
+    border-radius: 18px 18px 18px 4px;
+    box-shadow: 0 5px 16px #0a0502a0;
+  }
+
+  /* ---------- Monty's dialogue box ---------- */
+  .dialogue {
+    position: absolute;
+    box-sizing: border-box;
+    left: 50%;
+    bottom: calc(var(--pad) + 8px);
+    width: min(1080px, 100% - 2 * var(--pad) - 16px);
+    transform: translateX(-50%);
+    padding: 26px 28px 20px;
+    border-radius: 14px;
+    color: var(--ink);
+    background: var(--flecks), linear-gradient(#fffaeb, #f8e9c8);
+    box-shadow: var(--frame);
+  }
+  .namePlate {
+    position: absolute;
+    top: -21px;
+    left: 24px;
+    padding: 5px 20px 6px;
+    border-radius: 7px;
+    font: italic 800 19px/1.2 var(--poster);
+    color: #351a07;
+    background: linear-gradient(#ffe6a6, #d99f49);
+    border: 1px solid #6e4513;
+    box-shadow:
+      0 3px 7px #0a0502a8,
+      inset 0 1px #fff6d2;
+  }
+  .studioScreen .headline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .studioScreen .headline h1 {
+    font: 780 clamp(27px, 2.35vw, 36px) / 1.05 var(--poster);
+    letter-spacing: -0.04em;
+    margin: 0;
+    color: var(--ink);
+    text-align: left;
+  }
+  .studioScreen .headline em {
+    color: var(--red);
+    font-style: italic;
+    white-space: nowrap;
+  }
+  .studioScreen .headline em svg,
+  .studioScreen .headline .flourish {
+    display: none;
+  }
+  .studioScreen .primary,
+  .studioScreen .outline {
+    min-height: 46px;
+    border-radius: 9px;
+    padding: 0 18px;
+    white-space: nowrap;
+  }
+  .studioScreen .outline {
+    color: var(--ink);
+    background: linear-gradient(#fffdf4, #f4e6c6);
+    border: 1.5px solid #8d6b37;
+    box-shadow: 0 2px #8d6b3780;
+  }
+  .studioScreen .outline:hover:not(:disabled) {
+    background: #ffeec0;
+    border-color: #5d3e12;
+  }
+
+  /* ---------- photo ---------- */
+  .studioScreen .welcome {
+    display: contents;
+  }
+  .studioScreen .welcomeCopy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 36px;
+    text-align: left;
+    max-width: none;
+  }
+  .welcomeCopy > * {
+    grid-column: 1;
+  }
+  .studioScreen .welcomeCopy .lead {
+    margin: 8px 0 0;
+    font-size: 17px;
+    line-height: 1.45;
+    max-width: 52ch;
+    text-align: left;
+  }
+  .studioScreen .photoChoices {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .studioScreen .photoChoices button {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    font-size: 17px;
+  }
+  .studioScreen .trySample {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: center;
+    margin: 10px 0 0;
+    padding: 4px 8px;
+    min-height: 34px;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .studioScreen .trySample img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .studioScreen .keepPhoto {
+    justify-self: start;
+    margin: 12px 0 0;
+    max-width: 100%;
+    min-height: 46px;
+  }
+  .studioScreen .photoPrivate {
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    font-size: 13px;
+    color: #665a41;
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .studioScreen .welcomeCopy > .error {
+    margin: 10px 0 0;
+  }
+  .studioScreen .reviewFrame {
+    display: contents;
+  }
+  .studioScreen .photoProof,
+  .studioScreen .compareStage {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    left: calc(50% - 230px);
+    top: 120px;
+    width: 460px;
+    height: 460px;
+    max-width: none;
+    transform: none;
+    rotate: none;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+  .salonRoom[data-renderer='live'] :is(.photoProof, .compareStage) {
+    left: var(--ax);
+    top: var(--ay);
+    width: var(--aw);
+    height: var(--ah);
+  }
+  .studioScreen .photoProof img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    background: #16221edd;
+  }
+  /* A soft sweep of light makes the picture sit behind the glass. */
+  .photoProof::after,
+  .compareStage .compare::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      118deg,
+      transparent 32%,
+      #ffffff24 33% 41%,
+      transparent 42% 46%,
+      #ffffff17 47% 50%,
+      transparent 51%
+    );
+    box-shadow:
+      inset 0 0 26px #0c1a1599,
+      inset 0 0 0 1px #0006;
+  }
+  .studioScreen .photoProof .outline {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    min-height: 42px;
+  }
+  .ticket {
+    position: absolute;
+    box-sizing: border-box;
+    right: calc(var(--pad) + 8px);
+    top: calc(var(--nav-h) + 18px);
+    width: clamp(330px, 27vw, 400px);
+    max-height: calc(100% - var(--nav-h) - 44px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 24px;
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--flecks), linear-gradient(#fffaeb, #f8e9c8);
+    box-shadow: var(--frame);
+  }
+  .studioScreen .reviewCopy .headline h1 {
+    font-size: 32px;
+  }
+  .studioScreen .photoChecks {
+    margin: 14px 0;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+    border: 0;
+  }
+  .studioScreen .photoChecks li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    font-size: 15px;
+  }
+  .studioScreen .scanStart {
+    width: 100%;
+    display: flex;
+    gap: 14px;
+    text-align: left;
+    padding: 14px;
+    margin: 0 0 14px;
+    border-radius: 10px;
+    color: #fff4d8;
+    background: linear-gradient(#1f584b, #123c33);
+    border: 1px solid #0c2a23;
+    box-shadow:
+      0 3px #0a231d,
+      inset 0 1px #ffffff35;
+  }
+  .studioScreen .scanStart:hover:not(:disabled) {
+    background: linear-gradient(#28695a, #17493e);
+  }
+  .studioScreen .scanStart span {
+    flex: 1;
+  }
+  .studioScreen .scanStart strong {
+    display: block;
+    font-size: 17px;
+  }
+  .studioScreen .scanStart small {
+    color: #e5dcbf;
+    font-weight: 550;
+  }
+  .studioScreen .reviewCopy .btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+  }
+  .studioScreen .reviewCopy .btns button {
+    flex: 1 1 auto;
+  }
+  .dropCurtain {
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* ---------- style ---------- */
+  .studioScreen .styleStep .dialogue {
+    padding-top: 22px;
+    left: calc(var(--pad) + 8px);
+    transform: none;
+    width: calc(100% - 2 * var(--pad) - 16px - 366px - 24px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 26px;
+    row-gap: 8px;
+    align-items: center;
+  }
+  .styleStep .dialogue > * {
+    grid-column: 1;
+    margin: 0;
+  }
+  .styleStep .dialogue .namePlate {
+    grid-column: unset;
+  }
+  .styleStep .line,
+  .styleStep .hairDraft {
+    min-height: 3em;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .studioScreen .changeSource {
+    min-height: 40px;
+    padding: 3px 14px 3px 4px;
+    border-radius: 22px;
+    background: #fffdf4;
+    border: 1.5px solid #8d6b37;
+    font-size: 14px;
+  }
+  .studioScreen .changeSource img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .studioScreen .stylePaths {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0;
+  }
+  .studioScreen .stylePaths button {
+    position: relative;
+    display: flex;
+    width: 288px;
+    height: 58px;
+    min-height: 0;
+    gap: 12px;
+    padding: 0 12px;
+    border-radius: 10px;
+    text-align: left;
+    justify-content: flex-start;
+    overflow: hidden;
+    transform: none;
+  }
+  .studioScreen .stylePaths button::before {
+    content: none;
+  }
+  .studioScreen .stylePaths .montyPick {
+    color: #fff7de;
+    background: linear-gradient(#c43a25, #a42116);
+    border: 1.7px solid #751810;
+    box-shadow: 0 3px #59130e;
+  }
+  .studioScreen .stylePaths .bringIn {
+    color: var(--ink);
+    background: linear-gradient(#fffdf4, #f4e6c6);
+    border: 1.5px solid #8d6b37;
+    box-shadow: 0 2px #8d6b3780;
+  }
+  .studioScreen .stylePaths button:hover {
+    filter: brightness(1.07);
+  }
+  .studioScreen .stylePaths button > span:not(.miniPrints) {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+  .studioScreen .stylePaths strong {
+    display: block;
+    font: 750 17px/1.15 var(--sans);
+  }
+  .studioScreen .stylePaths small {
+    display: block;
+    color: inherit;
+    opacity: 0.82;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .studioScreen .stylePaths .montyActor {
+    width: 50px;
+    height: 50px;
+    position: static;
+    align-self: flex-end;
+    flex: none;
+  }
+  .studioScreen .stylePaths button > svg:last-child {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    transform: none;
+  }
+  .studioScreen .stylePaths .miniPrints {
+    left: 0;
+    top: 0;
+    transform: scale(0.8);
+    width: 50px;
+    height: 46px;
+    flex: none;
+    position: relative;
+    margin: 0;
+  }
+  .studioScreen .styleStep .refStrip {
+    grid-column: 1 / -1;
+    margin: 4px 0 0;
+  }
+  .studioScreen .hairProfile:not(.compact) {
+    position: absolute;
+    box-sizing: border-box;
+    right: calc(var(--pad) + 8px);
+    bottom: calc(var(--pad) + 8px);
+    display: block;
+    width: 366px;
+    margin: 0;
+    padding: 14px 16px 12px;
+    border: 0;
+    border-radius: 12px;
+    color: #fff0cf;
+    background: linear-gradient(#1b4c41, #0f3029);
+    box-shadow: var(--frame);
+  }
+  .hairProfile:not(.compact) .hairIntro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin: 0 0 9px;
+  }
+  .hairProfile:not(.compact) .hairIntro h2 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 750 17px/1.2 var(--poster);
+    letter-spacing: -0.02em;
+    color: #ffdc98;
+  }
+  .hairProfile:not(.compact) .hairIntro small {
+    display: none;
+  }
+  .hairProfile:not(.compact) .profileScan {
+    font-size: 13px;
+    color: #13291e;
+    background: linear-gradient(#ffe6a6, #dfa850);
+    border: 0;
+    border-radius: 15px;
+    min-height: 30px;
+    padding: 0 11px;
+  }
+  .hairProfile:not(.compact) .hairFields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .hairProfile:not(.compact) .hairFields label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 13px;
+  }
+  .hairProfile:not(.compact) .hairFields label > span {
+    color: #e8dcb9;
+    font-size: 12px;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .hairProfile:not(.compact) .hairFields select {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    min-height: 0;
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 7px;
+    color: #fff3d6;
+    background-color: #0a241e;
+    border: 1px solid #c99a5488;
+    margin: 0;
+  }
+  .hairProfile:not(.compact) .hairFields select option {
+    color: #163530;
+    background: #fff9ea;
+  }
+  .hairProfile:not(.compact) .needsLength select {
+    border: 2px solid #ffce69;
+  }
+  .hairProfile:not(.compact) .hairHint {
+    display: block;
+    margin: 8px 0 0;
+    color: #d9cfae;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .studioScreen .wallBoard {
+    display: contents;
+  }
+  .studioScreen .galleryHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+  .studioScreen .galleryHead h2 {
+    font: italic 750 clamp(17px, 1.6vw, 24px) / 1 var(--poster);
+    color: #ffe0a0;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px #0009;
+  }
+  .studioScreen .galleryHead > div {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .studioScreen .galleryHead button {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 clamp(7px, 0.85vw, 13px);
+    border-radius: 17px;
+    font-size: 13px;
+    color: #fff0cf;
+    background: #0a241ecc;
+    border: 1px solid #c99a5470;
+  }
+  .studioScreen .galleryHead button:hover {
+    border-color: #ffd98f;
+  }
+  .studioScreen .galleryHead button[aria-pressed='true'] {
+    color: #2b1506;
+    background: linear-gradient(#ffe6a6, #dfa850);
+  }
+
+  /* ---------- preview ---------- */
+  .studioScreen .previewLayout {
+    display: contents;
+  }
+  .studioScreen .compareStage .compare {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #16221e;
+  }
+  .studioScreen .compareStage button {
+    white-space: nowrap;
+  }
+  /* A small mirror gets small buttons. */
+  .studioScreen .compareStage {
+    container-type: inline-size;
+  }
+  @container (max-width: 350px) {
+    .compareStage .photoUpload {
+      font-size: 12px;
+      padding: 0 10px;
+      min-height: 38px;
+    }
+    .compareStage .whiteIcon {
+      width: 36px;
+      height: 36px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .compareStage .imageActions .group {
+      gap: 5px;
+    }
+  }
+  .studioScreen .compareStage .underPic {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6.2%);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    font-size: 13px;
+    color: #ffeccb;
+    text-shadow: 0 1px 3px #000;
+  }
+  .studioScreen .underPic button {
+    color: inherit;
+    font-size: 13px;
+  }
+  .studioScreen .previewStep .dialogue {
+    width: min(860px, 100% - 2 * var(--pad) - 16px - clamp(330px, 27vw, 400px) - 30px);
+    left: calc(var(--pad) + 8px);
+    transform: none;
+    padding-top: 22px;
+  }
+  .previewStep .ticket {
+    max-height: calc(100% - var(--nav-h) - 44px);
+  }
+  .previewStep .dialogue {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 20px;
+    align-items: center;
+  }
+  .previewStep .dialogue > .headline {
+    grid-column: 1 / -1;
+  }
+  .previewStep .dialogue .guideTeaser {
+    margin: 0;
+    width: 100%;
+    min-height: 74px;
+    padding: 6px 14px 6px 8px;
+    border-radius: 10px;
+    background: #fffdf3;
+    border: 1.5px solid #c8a96a;
+    box-shadow: none;
+    transform: none;
+    text-align: left;
+  }
+  .previewStep .dialogue .guideTeaser .monty {
+    position: static;
+    flex: none;
+    width: 60px;
+    height: 60px;
+    margin: 0;
+    align-self: flex-end;
+    transform: none;
+  }
+  .previewStep .dialogue .guideTeaser .monty > .montyActor {
+    position: static;
+    width: 60px;
+    height: 60px;
+    transform: none;
+  }
+  .previewStep .dialogue .guideTeaser .monty > svg:not(.montyActor) {
+    display: none;
+  }
+  .previewStep .guideTeaser .montyText strong {
+    font-size: 18px;
+  }
+  .previewStep .guideTeaser .blurb {
+    font-size: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .studioScreen .decision {
+    display: flex;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    position: static;
+    background: none;
+  }
+  .studioScreen .decision button {
+    height: 54px;
+    margin: 0;
+  }
+  .studioScreen .decision .saveIcon {
+    width: 54px;
+    flex: none;
+    border-radius: 9px;
+    border: 1.5px solid #8d6b37;
+    background: #fffdf4;
+  }
+  .ticket .previewSummary {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ticket .previewSummary h2 {
+    font: 780 24px/1.1 var(--poster);
+    margin: 0 0 10px;
+    padding-bottom: 12px;
+    border-bottom: 2px dashed #b89a62;
+  }
+  .ticket .previewSummary dl {
+    margin: 0;
+    display: block;
+  }
+  .ticket .previewSummary dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid #d9c59b;
+  }
+  .ticket .previewSummary dt {
+    color: #6d6048;
+    font-size: 14px;
+  }
+  .ticket .previewSummary dd {
+    margin: 0;
+    font-weight: 780;
+    font-size: 15px;
+    text-align: right;
+  }
+  .ticket .hairNotice {
+    margin: 0 0 18px;
+  }
+
+  /* ---------- barber plan ---------- */
+  .studioScreen .barber .barberGrid {
+    display: contents;
+  }
+  .leaders {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: none;
+  }
+  .leaders path {
+    fill: none;
+    stroke: #ffe1a0;
+    stroke-width: 2;
+    filter: drop-shadow(0 1px 1px #000a);
+  }
+  .leaders circle {
+    fill: #ffd27a;
+    stroke: #4b2508;
+    stroke-width: 2;
+  }
+  .leaders .behind {
+    opacity: 0.35;
+  }
+  .leaders .on {
+    opacity: 1;
+  }
+  .leaders .on path {
+    stroke-width: 3.5;
+    stroke: #fff2c7;
+  }
+  .studioScreen .planLine {
+    text-align: left;
+    color: var(--ink);
+    background: var(--flecks), linear-gradient(#fffaeb, #f8e9c8);
+    border: 0;
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 2px #c99a54,
+      0 0 0 5px #143a32,
+      0 7px 18px #0d0502a0;
+    padding: 11px 12px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 6px;
+    margin: 0;
+    min-height: 0;
+  }
+  .studioScreen .planLine:hover,
+  .studioScreen .planLine:focus-visible {
+    background: linear-gradient(#fff4cf, #ffe2a0);
+  }
+  .studioScreen .planLine > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 750 14px/1.2 var(--sans);
+    color: #8f2418;
+    margin: 0;
+    width: auto;
+  }
+  .studioScreen .planLine > span i {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font: 800 12px/1 var(--sans);
+    color: #fff4d8;
+    background: #143a32;
+  }
+  .studioScreen .planLine > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .studioScreen .planLine strong {
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+  .studioScreen .planLine p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #6d6048;
+  }
+  .barber .sheet.dialogue {
+    background: var(--flecks), linear-gradient(#fffaeb, #f8e9c8);
+    padding: 22px 24px 18px;
+    border: 0;
+    max-width: none;
+    margin: 0;
+  }
+  .barber .headline .tools {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+  }
+  .barber .headline .tools button {
+    min-height: 38px;
+    font-size: 14px;
+    padding: 0 13px;
+  }
+  .barber .languages {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .barber .languages .lang {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .barber .languages select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 38px;
+    border-radius: 8px;
+    border: 1.5px solid #8d6b37;
+    background-color: #fffdf4;
+    font-weight: 700;
+    padding: 0 8px;
+  }
+  .barber .mapInvite {
+    margin: 0;
+    height: 58px;
+    min-height: 0;
+    padding: 0 12px 0 6px;
+    border-radius: 10px;
+    overflow: hidden;
+    gap: 10px;
+    text-align: left;
+  }
+  .barber .mapInvite .montyActor {
+    width: 50px;
+    height: 50px;
+    align-self: flex-end;
+    position: static;
+    flex: none;
+  }
+  .barber .sectionHead {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .barber .sectionHead h2 {
+    display: none;
+  }
+  .barber .consultBtns {
+    display: flex;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    position: static;
+    border: 0;
+    background: none;
+  }
+  .barber .consultBtns button {
+    flex: 1;
+    min-height: 50px;
+  }
+  .barber .checkPanel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .barber .checkPanel:focus {
+    outline: none;
+  }
+  .barber .barberVisual {
+    pointer-events: auto;
+    margin: 0;
+    color: var(--ink);
+  }
+  .barber .cardPhoto {
+    width: 100%;
+    margin: 0;
+    padding: 8px 8px 30px;
+    background: #fffaf0;
+    border: 0;
+    border-radius: 3px;
+    box-shadow: 0 6px 18px #0d0502a0;
+    aspect-ratio: auto;
+    height: auto;
+    position: relative;
+    display: block;
+  }
+  .barber .cardPhoto img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.25;
+    object-fit: cover;
+    object-position: 50% 28%;
+    border-radius: 0;
+    border: 0;
+  }
+  .studioScreen .barber .cardPhoto > svg {
+    color: var(--ink);
+    background: #fffaf0e6;
+  }
+  .barber .cardPhoto > span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 6px;
+    padding: 0;
+    text-align: center;
+    background: none;
+    border: 0;
+    color: #3a2a14;
+    font: italic 700 15px/1.2 var(--poster);
+    text-transform: capitalize;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  /* ---------- cutting ---------- */
+  .cutting.dialogue {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: min(700px, 100% - 2 * var(--pad) - 16px);
+    pointer-events: auto;
+  }
+  .cutting > img {
+    width: 74px;
+    height: 74px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 3px solid #fffdf4;
+    box-shadow: 0 2px 7px #0a050270;
+    rotate: -3deg;
+  }
+  .cutting > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .cutting h2 {
+    font: 780 23px/1.15 var(--poster);
+  }
+  .cutting p {
+    margin: 5px 0 10px;
+  }
+  .cutProgress {
+    display: block;
+    height: 9px;
+    border-radius: 5px;
+    background: #143a32;
+    overflow: hidden;
+    border: 1px solid #0c2a23;
+  }
+  .cutProgress::after {
+    content: '';
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(115deg, #ffd98f 0 12px, #e8ac4e 12px 24px);
+    transform-origin: 0;
+    animation: snipping 2.4s cubic-bezier(0.3, 0.2, 0.3, 1) both;
+  }
+  @keyframes snipping {
+    from {
+      transform: scaleX(0.02);
+    }
+    to {
+      transform: scaleX(0.96);
+    }
+  }
+  :root[data-motion='paused'] :is(.cutProgress::after, .shopPhoto *) {
+    animation: none;
+    transition: none;
+  }
+
+  /* ---------- saved ---------- */
+  .studioScreen main.saved {
+    position: absolute;
+    inset: calc(var(--nav-h) + 24px) auto calc(var(--pad) + 8px) 50%;
+    transform: translateX(-50%);
+    width: min(1060px, 100% - 2 * var(--pad) - 16px);
+    height: auto;
+    box-sizing: border-box;
+    overflow: auto;
+    pointer-events: auto;
+    padding: 30px 34px;
+    border-radius: 12px;
+    background: var(--flecks), linear-gradient(#fffaeb, #f8e9c8);
+    box-shadow: var(--frame);
+  }
+
+  /* ---------- the edit drawer leaves the customer in view ---------- */
+  dialog.aside {
+    margin: 0 0 0 auto;
+    height: 100dvh;
+    max-height: none;
+    width: min(470px, 100%);
+    max-width: none;
+    border-radius: 0;
+  }
+  dialog.aside::backdrop {
+    background: linear-gradient(90deg, transparent 40%, #12070299);
+    backdrop-filter: none;
+  }
+
+  /* Blurring a moving picture costs more than drawing it. */
+  dialog::backdrop {
+    background: #120702b8;
+    backdrop-filter: none;
+  }
+
+  /* ---------- radio ---------- */
+  .salonRoom > .radioDeck {
+    position: absolute;
+    left: calc(var(--pad) + 4px);
+    top: calc(var(--nav-h) + 12px);
+    height: 44px;
+    width: auto;
+    padding: 0 12px 0 7px;
+    gap: 9px;
+    border-radius: 24px;
+    pointer-events: auto;
+  }
+  .salonRoom > .radioDeck :is(.radioGrille) {
+    display: none;
+  }
+  .radioDeck .radioKnob {
+    width: 30px;
+  }
+  .radioDeck .tunerPower {
+    gap: 8px;
+  }
+  .radioDeck .stationLabel {
+    font-size: 15px;
+  }
+  .radioDeck .stationLabel small {
+    margin: 2px 0 0 1px;
+    font-size: 8px;
+  }
+  .radioDeck .tunerWindow {
+    width: 0;
+    flex: none;
+    height: 24px;
+    border-width: 0;
+    opacity: 0;
+    transition:
+      width 0.25s,
+      opacity 0.2s;
+  }
+  .radioDeck:is(:hover, :focus-within, .tuned) .tunerWindow {
+    width: 130px;
+    opacity: 1;
+    border-width: 1px;
+  }
+
+  /* ---------- wide screens: everything around the stage ---------- */
+  @media (min-width: 900px) and (min-aspect-ratio: 21/20) {
+    .salonRoom:has(.reviewFrame) .stageArea {
+      inset: calc(var(--nav-h) + 24px) calc(clamp(330px, 27vw, 400px) + 2 * var(--pad)) 24px 0;
+    }
+    .salonRoom[data-step='style'] .stageArea {
+      inset: calc(var(--nav-h) + 6px) 12px 236px 12px;
+    }
+    .salonRoom[data-step='preview'] .stageArea {
+      inset: calc(var(--nav-h) + 14px) calc(clamp(330px, 27vw, 400px) + 2 * var(--pad)) 236px 0;
+    }
+    .salonRoom[data-step='barber'] .stageArea {
+      inset: calc(var(--nav-h) + 20px) 320px 178px 320px;
+    }
+    .salonRoom:has(.checkPanel) .stageArea {
+      inset: calc(var(--nav-h) + 20px) 320px 318px 320px;
+    }
+    .salonRoom[data-step='saved'] .stageArea {
+      inset: var(--nav-h) 0 0;
+    }
+    .salonRoom[data-busy='true'] .stageArea {
+      inset: calc(var(--nav-h) + 10px) 0 170px 0;
+    }
+    /* On the wall, each choice is the framed picture itself. */
+    .salonRoom[data-renderer='live'] .looks,
+    .salonRoom[data-renderer='live'] .tile > span {
+      display: contents;
+    }
+    .salonRoom[data-renderer='live'] .tile {
+      position: absolute;
+      left: var(--ax, -999px);
+      top: var(--ay, 0);
+      width: var(--aw, 0);
+      height: var(--ah, 0);
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      border-radius: 4px;
+      display: block;
+      transform: none;
+      min-height: 0;
+    }
+    .salonRoom[data-renderer='live'] .tile img {
+      opacity: 0;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .salonRoom[data-renderer='live'] .tile > span > i {
+      position: absolute;
+      right: 7%;
+      top: 7%;
+      left: auto;
+      bottom: auto;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #2b1506;
+      background: linear-gradient(#ffe6a6, #dfa850);
+    }
+    .salonRoom[data-renderer='live'] .tile strong {
+      position: absolute;
+      left: 50%;
+      bottom: 3%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 104%;
+      box-sizing: border-box;
+      padding: 3px 8px 4px;
+      border-radius: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: 760 clamp(11px, 0.92vw, 15px) / 1.2 var(--sans);
+      color: #351a07;
+      background: linear-gradient(#ffe6a6, #d99f49);
+      border: 1px solid #6e4513;
+      box-shadow: 0 2px 5px #0a050288;
+      margin: 0;
+    }
+    .salonRoom[data-renderer='live'] .tile .hairBadge {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: max-content;
+      transform: translate(-50%, -38%);
+      margin: 0;
+      padding: 1px 8px 2px;
+      border-radius: 9px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: #fff4d8;
+      background: #143a32e8;
+      border: 1px solid #e0b66c88;
+    }
+    .salonRoom[data-renderer='live'] .galleryHead {
+      position: absolute;
+      left: calc(var(--ax, -999px) + 6px);
+      top: var(--ay, 0);
+      width: calc(var(--aw, 600px) - 12px);
+      height: var(--ah, 40px);
+    }
+    .salonRoom[data-renderer='live'] :is(.hairLibrary, .hairLimit) {
+      position: absolute;
+      right: calc(var(--pad) + 8px);
+      margin: 0;
+    }
+    .salonRoom[data-renderer='live'] .hairLibrary {
+      display: none;
+    }
+    .salonRoom[data-renderer='live'] .hairLimit {
+      display: none;
+    }
+    .salonRoom:not([data-renderer='live']) .wallBoard {
+      display: block;
+      position: absolute;
+      top: calc(var(--nav-h) + 14px);
+      right: calc(var(--pad) + 8px);
+      bottom: 250px;
+      width: min(640px, 55%);
+      overflow: auto;
+      pointer-events: auto;
+      padding: 14px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      background: #1d4238;
+      border: 5px solid #4a2412;
+      color: #fff0cf;
+    }
+    .salonRoom:not([data-renderer='live']) .looks {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .salonRoom:has(dialog.aside) .stageArea {
+      inset: calc(var(--nav-h) + 20px) 480px 60px 60px;
+    }
+    .salonRoom:has(dialog.aside) .studioScreen > main > :not(dialog) {
+      visibility: hidden;
+    }
+    .barber .planLines {
+      display: contents;
+    }
+    .leaders {
+      display: block;
+    }
+    .barber[data-step='1'] .leaders,
+    .barber[data-step='2'] .leaders,
+    .barber[data-step='3'] .leaders,
+    .barber[data-step='4'] .leaders {
+      display: none;
+    }
+    .studioScreen main.barber {
+      display: grid;
+      box-sizing: border-box;
+      padding: calc(var(--nav-h) + 24px) calc(var(--pad) + 8px) calc(var(--pad) + 8px);
+      grid-template-columns: 272px minmax(0, 1fr) 272px;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+      gap: 18px 20px;
+      align-items: start;
+    }
+    .planLine[data-tag] {
+      grid-column: 1;
+    }
+    .planLine[data-tag='top'] {
+      grid-row: 1;
+    }
+    .planLine[data-tag='sides'] {
+      grid-row: 2;
+    }
+    .planLine[data-tag='skin'] {
+      grid-row: 3;
+    }
+    .planLine[data-tag='fringe'],
+    .planLine[data-tag='neck'] {
+      grid-column: 3;
+    }
+    .planLine[data-tag='fringe'] {
+      grid-row: 1;
+    }
+    .planLine[data-tag='neck'] {
+      grid-row: 2;
+    }
+    .barber .barberVisual {
+      grid-column: 3;
+      grid-row: 3 / 5;
+      align-self: stretch;
+      min-height: 0;
+      height: 100%;
+      overflow: auto;
+      padding: 14px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      background: #123c33e8;
+      color: #fff0cf;
+      box-shadow:
+        0 0 0 2px #c99a54,
+        0 7px 18px #0d0502a0;
+    }
+    .barber .barberVisual :is(.muted, .textBtn, h2, small) {
+      color: #fff0cf;
+    }
+    .salonRoom[data-step='barber'] > .radioDeck {
+      left: calc(var(--pad) + 8px + 272px + 22px);
+    }
+    .studioScreen .barber .note {
+      padding: 11px 13px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: var(--ink);
+      background: #fff6dcf2;
+      box-shadow: 0 0 0 2px #c99a54;
+      grid-column: 1;
+      grid-row: 4;
+      max-height: 100%;
+      overflow: auto;
+      box-sizing: border-box;
+      margin: 0;
+      pointer-events: auto;
+    }
+    .barber .sheet.dialogue {
+      position: relative;
+      inset: auto;
+      transform: none;
+      width: 100%;
+      grid-column: 1 / -1;
+      grid-row: 5;
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(0, 1.3fr) auto;
+      gap: 12px 24px;
+      align-items: center;
+    }
+    .barber .sheet > .headline {
+      display: contents;
+    }
+    .barber .sheet > .headline h1 {
+      grid-area: 1 / 1;
+      white-space: nowrap;
+    }
+    .barber .sheet > .languages {
+      grid-area: 1 / 2;
+    }
+    .barber .sheet > .headline .tools {
+      grid-area: 1 / 3;
+      justify-content: flex-end;
+    }
+    .barber .sheet > .translationMessage {
+      grid-column: 1 / -1;
+    }
+    .barber .sheet > .mapInvite {
+      grid-column: 1;
+    }
+    .barber .sheet > .sectionHead {
+      grid-column: 2;
+      justify-content: flex-start;
+    }
+    .barber .sheet > .consultBtns {
+      grid-column: 3;
+    }
+    .barber .sheet > .checkPanel {
+      grid-column: 1 / 3;
+      grid-row: 2 / 4;
+    }
+    .barber .sheet > .checkPanel ~ :is(.mapInvite, .sectionHead) {
+      grid-column: 3;
+    }
+    .barber .sheet > .checkPanel ~ .sectionHead {
+      justify-content: flex-end;
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1180px) {
+    .flowHeader .barTools .savedAccess {
+      white-space: nowrap;
+      padding: 0 11px;
+    }
+    .flowHeader .progressRail {
+      padding: 0 9px;
+    }
+    .flowHeader .progressRail i {
+      width: 14px;
+      min-width: 0;
+    }
+    .flowHeader .barTools {
+      gap: 6px;
+    }
+    .styleStep .line {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .studioScreen .stylePaths button {
+      width: 232px;
+    }
+    .studioScreen .stylePaths small {
+      display: none;
+    }
+    .studioScreen .changeSource {
+      white-space: nowrap;
+    }
+    .barber .mapInvite strong {
+      font-size: 17px;
+      white-space: nowrap;
+    }
+    .barber .mapInvite small {
+      white-space: nowrap;
+    }
+    .barber .languages .lang > span {
+      display: none;
+    }
+  }
+  @media (min-width: 900px) and (min-aspect-ratio: 21/20) and (max-height: 760px) {
+    .barber .barberVisual .cardPhoto img {
+      aspect-ratio: 1.6;
+    }
+    .studioScreen main.barber {
+      padding-top: calc(var(--nav-h) + 18px);
+      gap: 13px 18px;
+    }
+  }
+
+  /* ---------- phones: the scene above, a sheet below ---------- */
+  @media not all and (min-width: 900px) and (min-aspect-ratio: 21/20) {
+    .salonRoom {
+      --stage: 46dvh;
+    }
+    .salonRoom[data-step='style'] {
+      --stage: 34dvh;
+    }
+    .salonRoom[data-step='barber'] {
+      --stage: 36dvh;
+    }
+    .salonRoom[data-step='preview'],
+    .salonRoom:has(.reviewFrame) {
+      --stage: min(52dvh, var(--nav-h) + 100vw);
+    }
+    .salonRoom[data-step='saved'] {
+      --stage: calc(var(--nav-h) + 40px);
+    }
+    .stageArea,
+    .salonRoom[data-step] .stageArea {
+      inset: var(--nav-h) 0 auto;
+      height: calc(var(--stage) - var(--nav-h));
+    }
+    .salonRoom[data-busy='true'] .stageArea {
+      height: calc(100dvh - var(--nav-h) - 220px);
+    }
+    .screenScroll {
+      top: calc(var(--stage) + 8px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      pointer-events: auto;
+      box-sizing: border-box;
+      border-radius: 20px 20px 0 0;
+      background: var(--flecks), linear-gradient(#fffaeb, #f8e9c8);
+      box-shadow:
+        0 0 0 2px #c99a54,
+        0 0 0 7px #143a32,
+        0 -8px 24px #0d0502a0;
+    }
+    .salonRoom[data-busy='true'] .screenScroll {
+      background: none;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .studioScreen,
+    .studioScreen > main,
+    .studioScreen main.saved {
+      position: static;
+      height: auto;
+      transform: none;
+      overflow: visible;
+      width: auto;
+      background: none;
+      box-shadow: none;
+    }
+    .studioScreen > main,
+    .studioScreen main.saved {
+      padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+      box-sizing: border-box;
+    }
+    .studioScreen > main :is(.dialogue, .ticket, .hairProfile:not(.compact)) {
+      position: static;
+      transform: none;
+      width: auto;
+      max-height: none;
+      overflow: visible;
+    }
+    .studioScreen > main :is(.dialogue, .ticket) {
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    .studioScreen > main .namePlate {
+      display: none;
+    }
+    .studioScreen > main.previewStep .dialogue,
+    .studioScreen > main.styleStep .dialogue,
+    .studioScreen > main.barber .sheet.dialogue {
+      padding: 0;
+      background: none;
+    }
+    .studioScreen > main.barber .sheet > .headline {
+      order: -3;
+    }
+    .studioScreen > main.barber .languages .lang > span {
+      font-size: 12px;
+    }
+    .studioScreen .headline h1 {
+      font-size: 29px;
+    }
+    .studioScreen .welcomeCopy {
+      display: block;
+    }
+    .studioScreen .welcomeCopy .lead {
+      font-size: 15px;
+      margin: 6px 0 14px;
+    }
+    .studioScreen .trySample {
+      display: flex;
+      margin: 10px auto 0;
+    }
+    .studioScreen .photoPrivate {
+      justify-content: center;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .studioScreen > main,
+    .studioScreen > main.saved {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .studioScreen > main :is(.barberGrid, .previewLayout) {
+      width: 100%;
+      max-width: none;
+      align-items: stretch;
+    }
+    .studioScreen > main :is(.planLines, .sheet, .note, .barberVisual, .previewInfo) {
+      width: auto;
+      max-width: none;
+      min-width: 0;
+      margin-inline: 0;
+    }
+    /* Without WebGL the film of the shop also belongs above the sheet. */
+    .shopImage,
+    .shopPoster {
+      height: calc(var(--stage) + 24px);
+    }
+    .shopPoster {
+      top: var(--nav-h);
+      height: calc(var(--stage) + 24px - var(--nav-h));
+      object-position: 50% 100%;
+    }
+    /* The mirror stays in the room while the sheet scrolls. */
+    .salonRoom[data-renderer='live'] :is(.photoProof, .compareStage) {
+      position: fixed;
+    }
+    .salonRoom:not([data-renderer='live']) :is(.photoProof, .compareStage) {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      margin-bottom: 40px;
+    }
+    .salonRoom[data-renderer='live'] .underPic {
+      display: none;
+    }
+    .studioScreen > main.styleStep {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .studioScreen .styleStep .dialogue {
+      display: block;
+    }
+    .styleStep .line {
+      display: none;
+    }
+    .studioScreen .stylePaths {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 13px;
+    }
+    .studioScreen .stylePaths button {
+      width: auto;
+      min-width: 0;
+      padding: 0 9px;
+      gap: 8px;
+    }
+    .studioScreen .stylePaths strong {
+      font-size: 14.5px;
+    }
+    .studioScreen .stylePaths small,
+    .studioScreen .stylePaths button > svg:last-child {
+      display: none;
+    }
+    .studioScreen .hairProfile:not(.compact) {
+      order: 2;
+      margin: 5px;
+    }
+    .studioScreen .wallBoard {
+      display: block;
+      order: 1;
+    }
+    .studioScreen .galleryHead {
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    .studioScreen .galleryHead h2 {
+      color: var(--ink);
+      text-shadow: none;
+      font-size: 21px;
+    }
+    .studioScreen .galleryHead > div {
+      width: 100%;
+    }
+    .studioScreen .galleryHead button {
+      flex: 1;
+      height: 36px;
+      padding: 0 4px;
+      background: #1d4238;
+    }
+    .studioScreen .looks {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 10px;
+      margin: 13px 0 0;
+      padding: 0;
+      overflow: visible;
+    }
+    .studioScreen .looks .tile {
+      width: auto;
+      min-width: 0;
+      margin: 0;
+      display: block;
+      text-align: center;
+    }
+    .studioScreen .looks .tile > span {
+      display: block;
+      position: relative;
+      width: auto;
+      border: 5px solid #3a1a0c;
+      outline: 1px solid #d99f49;
+      outline-offset: -5px;
+      border-radius: 3px;
+      box-shadow: 0 3px 8px #0a050260;
+      transform: none;
+      overflow: hidden;
+    }
+    .studioScreen .looks .tile.selected > span {
+      border-color: #d99f49;
+    }
+    .studioScreen .looks .tile img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 0;
+    }
+    .studioScreen .looks .tile strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+    .studioScreen .looks .hairBadge {
+      font-size: 11px;
+    }
+    .studioScreen .hairLimit {
+      margin: 16px 0 0;
+    }
+    .studioScreen > main.previewStep .previewLayout {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .studioScreen .previewStep .dialogue {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .studioScreen .decision button:first-child {
+      flex: 1;
+    }
+    .studioScreen > main.barber .barberGrid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .studioScreen > main.barber .sheet {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      order: 0;
+    }
+    .studioScreen > main.barber .planLines {
+      display: grid;
+      gap: 14px;
+      padding: 5px;
+      order: 1;
+    }
+    .studioScreen > main.barber .note {
+      order: 2;
+    }
+    .studioScreen > main.barber .barberVisual {
+      order: 3;
+    }
+    .barber .headline {
+      flex-wrap: wrap;
+    }
+    .cutting.dialogue {
+      position: fixed;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 22px 16px 14px;
+    }
+    .cutting > img {
+      width: 56px;
+      height: 56px;
+    }
+    .cutting .outline {
+      width: 100%;
+    }
+    .propTags > span {
+      font-size: 12px;
+      padding: 3px 9px 4px;
+    }
+    .salonRoom > .radioDeck {
+      height: 38px;
+      padding: 0 5px;
+      top: calc(var(--nav-h) + 8px);
+      left: 8px;
+    }
+    .radioDeck .stationLabel {
+      display: none;
+    }
+    .radioDeck:not(:focus-within, .tuned) .tunerWindow {
+      width: 0;
+      opacity: 0;
+      margin-left: -9px;
+    }
+    .radioDeck:is(:focus-within, .tuned) .tunerWindow {
+      width: 90px;
+    }
+    dialog.aside {
+      margin: auto 0 0;
+      width: 100%;
+      height: auto;
+      max-height: 58dvh;
+      border-radius: 20px 20px 0 0;
+    }
+    dialog.aside::backdrop {
+      background: none;
+    }
+  }
+
+  /* ---------- the bar at the top on smaller screens ---------- */
+  @media (min-width: 761px) and (max-width: 920px) {
+    .flowHeader .barTools .motionSwitch,
+    .flowHeader .barTools .settings,
+    .flowHeader .barTools button {
+      height: 32px;
+    }
+    .flowHeader .barTools .motionSwitch,
+    .flowHeader .barTools .settings {
+      width: 32px;
+    }
+    .flowHeader .barTools .savedAccess {
+      font-size: 12px;
+    }
+    .flowHeader .progressRail {
+      gap: 5px;
+    }
+    .flowHeader .progressRail i {
+      width: 9px;
+    }
+    .flowHeader .progressRail button {
+      gap: 4px;
+      font-size: 12px;
+    }
+    .flowHeader .progressRail button span {
+      width: 21px;
+      height: 21px;
+    }
+    .flowHeader .flowBar {
+      margin-inline: 12px;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+    }
+    .flowHeader .progressRail {
+      justify-self: center;
+    }
+  }
+  @media (max-width: 760px) {
+    :root {
+      --nav-h: 95px;
+    }
+    .flowHeader.navWrap {
+      height: 94px;
+      --nav-h: 54px;
+    }
+    .flowHeader .flowBar {
+      height: 53px;
+      width: 94%;
+      margin: auto;
+    }
+    .flowHeader .progressRail {
+      height: 36px;
+      font-size: 12px;
+      padding: 0 9px;
+      background: #0b261fd6;
+      gap: 4px;
+      border-color: #efc68959;
+    }
+    .flowHeader .progressRail button {
+      height: 32px;
+    }
+    .flowHeader .progressRail i {
+      flex: 1;
+      background: #ffdea75e;
+    }
+    .flowHeader .barTools button,
+    .flowHeader .barTools .settings,
+    .flowHeader .barTools .motionSwitch {
+      height: 31px;
+    }
+    .flowHeader .barTools .settings,
+    .flowHeader .barTools .motionSwitch {
+      width: 31px;
+    }
+    .flowHeader .barTools .savedAccess {
+      border: 0;
+      box-shadow: none;
+      background: none;
+      padding: 0 2px;
+      font-size: 12px;
+      gap: 4px;
+    }
+    .flowHeader .brand {
+      font-size: 24px;
+    }
+    .flowHeader .barTools {
+      gap: 7px;
+    }
+  }
+}

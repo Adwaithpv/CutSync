@@ -258,7 +258,10 @@ export function makeArms(rig) {
   const cutAnchor = pivot.clone().add(v(0.052 * cos(shearAngle), 0.052 * sin(shearAngle), 0))
   const combAnchor = combGrip.clone().add(v(0.096, -0.026, 0).applyAxisAngle(Z, combAngle))
   const center = v(0.24, 1.383, 0.02)
-  function update(t, target = center) {
+  const rest = v()
+  /** work: 1 while cutting. At 0 both tools wait low in front of the apron. */
+  function update(t, target = center, work = 1) {
+    const idle = 1 - work
     // A pass up the temple, retreat with the blades closed, then sweep the
     // comb over the crown. Reversing the reach starts the next pass.
     const phase = (t + 0.89) % 6.6
@@ -271,15 +274,16 @@ export function makeArms(rig) {
     cuttingPoint(tip, arc, t, opening)
     gate.set(-0.236 + 0.011 * sin(2 * t), -0.095 + 0.014 * cos(t * 1.61), 0.083)
     point.copy(target).add(gate.lerp(tip, cutting))
+    if (idle) point.lerp(rest.set(0.02, 1.2 + 0.006 * sin(1.7 * t), 0.24), idle)
     blade.rotation.z = -0.318 * opening
     cutter.solve(
       t,
       point,
       cutAnchor,
-      mix(-0.1, angle - shearAngle + 0.11, cutting),
+      mix(mix(-0.1, angle - shearAngle + 0.11, cutting), -0.15, idle),
       0.2,
-      mix(-0.3, -0.813, cutting) + 0.12 * sin(t * 1.6),
-      opening,
+      mix(mix(-0.3, -0.813, cutting), -0.35, idle) + 0.12 * work * sin(t * 1.6),
+      opening * work,
     )
     // Let the elbow start the lift before the teeth leave the temple.
     // The wrist rolls back as the comb lifts free of the crown.
@@ -294,6 +298,7 @@ export function makeArms(rig) {
     const lift = sin(Math.PI * brushing)
     point.x -= 0.007 * lift
     point.y += 0.009 * lift
+    if (idle) point.lerp(rest.set(0.1, 1.42 + 0.005 * sin(1.3 * t), -0.04), idle)
     comber.solve(
       t,
       point,

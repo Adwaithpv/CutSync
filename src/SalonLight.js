@@ -19,7 +19,8 @@ export function makeSalonLight(renderer, camera) {
     depth: { value: target.depthTexture },
     texel: { value: new T.Vector2() },
     clip: { value: new T.Vector2(camera.near, camera.far) },
-    slope: { value: 2 * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) },
+    // Scale and shift of the lens. The view moves aside for the controls.
+    lens: { value: new T.Vector4() },
   }
   const material = new T.ShaderMaterial({
     uniforms,
@@ -36,7 +37,7 @@ export function makeSalonLight(renderer, camera) {
     fragmentShader: `
       varying vec2 at;
       uniform vec2 texel, clip;
-      uniform float slope;
+      uniform vec4 lens;
       uniform sampler2D image, depth;
       float hash(vec2 p) {
         return fract(52.982 * fract(dot(p,vec2(0.06711056,0.00583715))));
@@ -44,7 +45,7 @@ export function makeSalonLight(renderer, camera) {
       vec3 positionAt(vec2 p) {
         float d = textureLod(depth, p, 0.).r;
         float z = clip.x * clip.y / (clip.y - d * (clip.y - clip.x));
-        return vec3((p - 0.5) * slope, -1.) * z;
+        return vec3((p * 2. - 1. + lens.zw) / lens.xy, -1.) * z;
       }
       // Of both neighbours take the one on the same surface, so outlines
       // of the arms do not turn into dark teeth.
@@ -56,7 +57,7 @@ export function makeSalonLight(renderer, camera) {
         float shadow = 0.;
         float angle = seed * 6.28318;
         vec2 axis = vec2(cos(angle), sin(angle));
-        float radius = 0.072 / (-p.z * slope);
+        vec2 radius = 0.036 * lens.xy / -p.z;
         for(int i = 0; i < SAMPLES; i++) {
           float s = (float(i)+0.85)/float(SAMPLES);
           vec2 offset = round(axis * (0.02 + s*s) * radius / texel) * texel;
@@ -98,6 +99,8 @@ export function makeSalonLight(renderer, camera) {
       const { width, height } = renderer.domElement
       target.setSize(width, height)
       uniforms.texel.value.set(1 / width, 1 / height)
+      const m = camera.projectionMatrix.elements
+      uniforms.lens.value.set(m[0], m[5], m[8], m[9])
       renderer.setRenderTarget(target)
       renderer.render(scene, camera)
       renderer.setRenderTarget(null)

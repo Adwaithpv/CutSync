@@ -4,7 +4,7 @@ import { localLines } from '../src/plan.js'
 
 // Use the actual local analysis and preview endpoints. Simulate a provider
 // ignoring the shortlist so the browser's own eligibility check is exercised.
-const origin = 'http://127.0.0.1:4811'
+const origin = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--disable-background-networking'],

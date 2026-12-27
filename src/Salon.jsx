@@ -1,21 +1,12 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import {
-  Pause,
-  Play,
-  Volume2,
-  VolumeX,
-  Scissors,
-  ZoomIn,
-  ZoomOut,
-  Minus,
-  Maximize2,
-  Minimize2,
-  PanelRightOpen,
-} from 'lucide-react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Bell, BellOff, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { CricketTV } from './CricketTV'
-import WallFan from './WallFan'
 import { watchStudioAudio } from './radioFocus'
 import { asset } from './runtime'
+import { guidance } from './hair'
+import { lookFor } from './shop/look'
+import { Stage, use, useProp } from './shop/stage'
+import { play, setSound, soundOn } from './shop/sound'
 
 export function MotionSwitch() {
   const [on, setOn] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -45,22 +36,25 @@ export function MotionSwitch() {
   )
 }
 
-export function ShopOrnament() {
+export function SoundSwitch() {
+  const [on, set] = useState(soundOn)
+  const label = on ? 'Mute shop sounds' : 'Play shop sounds'
   return (
-    <div className="shopOrnament" aria-hidden="true">
-      <i />✦<Scissors />✦<i />
-    </div>
+    <button
+      type="button"
+      className="motionSwitch soundSwitch"
+      title={label}
+      aria-label={label}
+      onClick={() => {
+        setSound(!on)
+        set(!on)
+        play('tap')
+      }}
+    >
+      {on ? <Bell /> : <BellOff />}
+    </button>
   )
 }
-
-const dust = Array.from({ length: 44 }, (_, i) => ({
-  left: ((i * 37.3) % 92) + 2 + '%',
-  top: ((i * 17.2) % 76) + 17 + '%',
-  animationDelay: -((i * 1.79) % 11) + 's',
-  animationDuration: 6 + ((i * 3.14) % 7) + 's',
-  '--drift': ((i * 23) % 60) - 25 + 'px',
-  width: ((i * 13) % 5) * 0.45 + 1 + 'px',
-}))
 
 function RenderedLoop() {
   const video = useRef(null)
@@ -92,94 +86,6 @@ function RenderedLoop() {
     />
   )
 }
-function ShopScene() {
-  const canvas = useRef(null)
-  const [state, setState] = useState('loading')
-  const [close, setClose] = useState(false)
-  useEffect(() => {
-    let disposed = false,
-      release
-    import('./Studio3D')
-      .then(async ({ mountStudio }) => {
-        if (disposed) return
-        release = await mountStudio(
-          canvas.current,
-          () => setState('live'),
-          () => setState('fallback'),
-        )
-        if (disposed) release()
-      })
-      .catch((err) => {
-        console.warn('3D salon unavailable', err)
-        setState('fallback')
-      })
-    return () => {
-      disposed = true
-      release?.()
-    }
-  }, [])
-  return (
-    <section className="shopScene" aria-label="Inside Monty’s Hair Saloon" data-close={close}>
-      <div className="shopPhoto" data-renderer={state}>
-        <div className="shopInterior">
-          <picture>
-            <source
-              media="(max-width:760px), (max-aspect-ratio:1/1)"
-              srcSet={asset('salon/room.webp')}
-            />
-            <img
-              className="shopImage"
-              fetchPriority="high"
-              alt="Monty’s Hair Saloon, 1994"
-              src={asset('salon/panorama.webp')}
-            />
-          </picture>
-          <div className="shopFocus" aria-hidden="true" />
-          <CricketTV />
-          <WallFan />
-          <div className="shopTube" aria-hidden="true" />
-          <div className="clockSweep" aria-hidden="true" />
-          <div className="glint" aria-hidden="true" />
-        </div>
-        {state === 'loading' && <img className="shopPoster" src={asset('salon/cast.webp')} alt="" />}
-        {state === 'fallback' && <RenderedLoop />}
-        <canvas
-          className="shopCast"
-          ref={canvas}
-          role="img"
-          aria-hidden={state !== 'live'}
-          aria-label="Monty cutting a customer’s hair in the barber chair"
-        />
-        <div className="studioDust" aria-hidden="true">
-          {dust.map((style, i) => (
-            <i key={i} style={style} />
-          ))}
-        </div>
-        <div className="shopSun" aria-hidden="true" />
-        <div className="counterScene" aria-hidden="true">
-          <img src={asset('salon/bench.webp')} alt="" />
-          <div className="chaiCloud">
-            <b />
-            <b />
-            <b />
-          </div>
-        </div>
-      </div>
-      {state === 'live' && (
-        <button
-          type="button"
-          className="lensButton"
-          onClick={() => setClose(!close)}
-          aria-label={close ? 'Wide salon view' : 'Close-up salon view'}
-          title={close ? 'Return to wide view' : 'Move closer to the chair'}
-        >
-          {close ? <ZoomOut /> : <ZoomIn />}
-        </button>
-      )}
-    </section>
-  )
-}
-
 function Radio({ notify }) {
   const audio = useRef(null)
   const [enabled, setEnabled] = useState(false)
@@ -217,6 +123,7 @@ function Radio({ notify }) {
       player.pause()
     }
   }, [playing])
+  useProp('radio', () => setEnabled((v) => !v))
   const label = enabled ? 'Turn off salon radio' : 'Turn on salon radio'
   function toggle() {
     setEnabled(!enabled)
@@ -267,188 +174,195 @@ function Radio({ notify }) {
   )
 }
 
-/** Keep a dragged fitting window inside the usable area even after a
- * resize or a change from the short photo step to a long barber plan. */
-function useWindowPosition(frame, expanded) {
-  const hold = useRef(null)
-  const place = (x, y) => {
-    const panel = frame.current
-    const space = panel.parentElement
-    const clamp = (value, free) => Math.max(0, Math.min(free, value)) + 'px'
-    panel.style.setProperty('--wx', clamp(x, space.clientWidth - panel.offsetWidth))
-    panel.style.setProperty('--wy', clamp(y, space.clientHeight - panel.offsetHeight))
-  }
-  function reset() {
-    frame.current.style.removeProperty('--wx')
-    frame.current.style.removeProperty('--wy')
-    hold.current = null
-  }
-  useLayoutEffect(() => {
-    const panel = frame.current
-    const observer = new ResizeObserver(() => {
-      if (!panel.offsetWidth || !panel.style.getPropertyValue('--wx')) return
-      if (expanded || matchMedia('(max-width:760px), (max-aspect-ratio:1/1)').matches) reset()
-      else place(panel.offsetLeft, panel.offsetTop)
-    })
-    observer.observe(panel)
-    observer.observe(panel.parentElement)
-    return () => observer.disconnect()
-  }, [expanded])
-  return {
-    onPointerDown(e) {
-      if (expanded || !e.isPrimary || e.button !== 0) return
-      e.currentTarget.setPointerCapture(e.pointerId)
-      hold.current = [e.clientX - frame.current.offsetLeft, e.clientY - frame.current.offsetTop]
-    },
-    onPointerMove(e) {
-      if (hold.current && e.currentTarget.hasPointerCapture(e.pointerId))
-        place(e.clientX - hold.current[0], e.clientY - hold.current[1])
-    },
-    onLostPointerCapture: () => {
-      hold.current = null
-    },
-    onDoubleClick: reset,
-    onKeyDown(e) {
-      if (e.key === 'Home') return reset()
-      const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
-        e.key
-      ]
-      if (!delta) return
-      e.preventDefault()
-      const step = e.shiftKey ? 48 : 12
-      place(frame.current.offsetLeft + delta[0] * step, frame.current.offsetTop + delta[1] * step)
-    },
-    onClick(e) {
-      if (!e.detail) reset()
-    },
-  }
+// What can be used by pointing at it in the room.
+const props = {
+  camera: 'Take a photo',
+  album: 'Saved cuts',
+  radio: 'Radio',
 }
+const chatter = [
+  'Mind the step. The chair is older than both of us.',
+  'India needs forty from thirty balls. Easy.',
+  'My father cut hair at this same mirror.',
+  'Good hair is half patience, half chai.',
+]
 
-export function Salon({ children, page, notify }) {
-  const view = useRef(null)
-  const frame = useRef(null)
-  const smallButton = useRef(null)
-  const restore = useRef(null)
-  const [minimized, setMinimized] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const grip = useWindowPosition(frame, expanded)
-  const swipe = useRef(null)
-  useEffect(() => {
-    if (!expanded || minimized) return
-    function escape(e) {
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]'))
-        setExpanded(false)
-    }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
-  }, [expanded, minimized])
-  useLayoutEffect(() => {
-    view.current.scrollTop = 0
-    setMinimized(false)
-  }, [page])
-  function toggleSmall(next) {
-    setMinimized(next)
-    requestAnimationFrame(() => (next ? restore : smallButton).current?.focus({ preventScroll: true }))
+/** The shop, with the current step of the visit playing inside it. */
+export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, onAlbum }) {
+  const root = useRef(null)
+  const canvas = useRef(null)
+  const shop = useRef(null)
+  const scroller = useRef(null)
+  const [renderer, setRenderer] = useState('loading')
+  const [reports, setReports] = useState({})
+  const [pointed, setPointed] = useState(null)
+  const [line, setLine] = useState(-1)
+  const report = useCallback((id, patch) => {
+    setReports((all) => {
+      const next = { ...all }
+      if (patch) next[id] = patch
+      else delete next[id]
+      return next
+    })
+  }, [])
+  const told = useMemo(() => Object.assign({}, ...Object.values(reports)), [reports])
+  const live = renderer === 'live'
+
+  const cutting = !!(busy && pendingStyle)
+  const look = useMemo(() => {
+    if (cutting)
+      return lookFor({
+        cut: {
+          ...cut,
+          appliedHair: cut.hair,
+          style: pendingStyle,
+          preview: {},
+          advice: guidance(cut.hair, pendingStyle),
+        },
+        page: 'preview',
+      })
+    return lookFor({ cut: told.draft ? { ...cut, plan: told.draft } : cut, page, hover: told.hover })
+  }, [cut, page, cutting, pendingStyle, told.draft, told.hover])
+  const markers = page === 'photo' && !told.reviewing && !busy ? Object.keys(props) : []
+  const scene = {
+    page,
+    look,
+    busy: cutting,
+    seated: !!cut.source,
+    reviewing: !!told.reviewing,
+    list: told.list || [],
+    hover: told.hover?.id,
+    selected: cut.preview && cut.style?.id,
+    field: told.field,
+    step: page === 'barber' ? cut.step || 0 : 0,
+    talking: line >= 0,
+    markers: [...markers, ...(busy ? [] : ['monty'])],
   }
-  const expandLabel = expanded ? 'Return to floating window' : 'Enlarge haircut window'
+  const latest = useRef(scene)
+  latest.current = scene
+  const act = useRef(null)
+  act.current = (prop) => {
+    play('pick')
+    if (prop === 'monty') setLine((i) => (i + 1) % chatter.length)
+    else if (prop === 'album') onAlbum()
+    else use(prop)
+  }
+  useEffect(() => {
+    if (line < 0) return
+    const id = setTimeout(() => setLine(-1), 4200)
+    return () => clearTimeout(id)
+  }, [line])
+  useEffect(() => setLine(-1), [page, busy])
+
+  useEffect(() => {
+    let disposed = false
+    import('./shop/Shop3D')
+      .then(({ mountShop }) =>
+        disposed
+          ? null
+          : mountShop(canvas.current, {
+              onReady: () => setRenderer('live'),
+              onLost: () => setRenderer('fallback'),
+              onPick: (prop) => act.current(prop),
+              onHover: setPointed,
+            }),
+      )
+      .then((made) => {
+        if (!made) return
+        if (disposed) return made.dispose()
+        shop.current = made
+        made.set(latest.current)
+        made.start()
+      })
+      .catch((err) => {
+        console.warn('3D salon unavailable', err)
+        if (!disposed) setRenderer('fallback')
+      })
+    return () => {
+      disposed = true
+      shop.current?.dispose()
+      shop.current = null
+    }
+  }, [])
+  // Panels are measured after they have been laid out.
+  useLayoutEffect(() => {
+    shop.current?.set(latest.current)
+  }, [JSON.stringify(scene), renderer, children])
+
+  useEffect(() => {
+    if (!cutting) return
+    const id = setInterval(() => play('snip'), 420)
+    return () => clearInterval(id)
+  }, [cutting])
+  const before = useRef(page)
+  useLayoutEffect(() => {
+    scroller.current.scrollTop = 0
+    if (before.current !== page) play(page === 'preview' ? 'bell' : 'tap')
+    before.current = page
+  }, [page])
+  const seated = useRef(!!cut.source)
+  useEffect(() => {
+    if (cut.source && !seated.current) play('chair')
+    seated.current = !!cut.source
+  }, [cut.source])
+
   return (
-    <div className="salonRoom" data-step={page} data-expanded={expanded} data-minimized={minimized}>
-      <ShopScene />
+    <Stage.Provider value={report}>
       <div
-        className="windowSpace"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setExpanded(false)
-        }}
+        className="salonRoom"
+        data-step={page}
+        data-renderer={renderer}
+        data-busy={cutting}
+        ref={root}
       >
-        <div
-          className="consoleFrame"
-          ref={frame}
-          role="region"
-          aria-label="Haircut window"
-          hidden={minimized}
-        >
-          <div className="windowChrome">
-            <button
-              ref={smallButton}
-              onClick={() => toggleSmall(true)}
-              type="button"
-              aria-label="Minimize haircut window"
-              title="Minimize haircut window"
-            >
-              <Minus />
-            </button>
-            {!expanded && (
-              <button
-                type="button"
-                className="moveWindow"
-                aria-label="Move haircut window"
-                title="Drag or use arrow keys to move. Double-click or press Home to reset."
-                {...grip}
-              >
-                <span />
-              </button>
+        <section className="shopScene" aria-label="Inside Monty’s Hair Saloon">
+          <div className="shopPhoto" data-renderer={renderer}>
+            <img
+              className="shopImage"
+              alt="Monty’s Hair Saloon, 1994"
+              src={asset('salon/panorama.webp')}
+            />
+            {renderer === 'loading' && (
+              <img className="shopPoster" src={asset('salon/cast.webp')} alt="" />
             )}
-            <button
-              className="sheetHandle"
-              type="button"
-              aria-label="Resize haircut sheet"
-              onPointerDown={(e) => {
-                if (!e.isPrimary) return
-                swipe.current = e.clientY
-                e.currentTarget.setPointerCapture(e.pointerId)
-              }}
-              onPointerUp={(e) => {
-                if (swipe.current === null) return
-                const dy = e.clientY - swipe.current
-                swipe.current = null
-                if (dy > 38 && !expanded) toggleSmall(true)
-                else setExpanded(Math.abs(dy) < 38 ? !expanded : dy < 0)
-              }}
-              onPointerCancel={() => {
-                swipe.current = null
-              }}
-              onClick={(e) => {
-                if (!e.detail) setExpanded((v) => !v)
-              }}
-            >
-              <span />
-            </button>
-            <button
-              onClick={() => setExpanded((value) => !value)}
-              type="button"
-              aria-label={expandLabel}
-              title={expandLabel}
-            >
-              {expanded ? <Minimize2 /> : <Maximize2 />}
-            </button>
+            {renderer === 'fallback' && <RenderedLoop />}
+            <canvas
+              className="shopCast"
+              ref={canvas}
+              role="img"
+              aria-hidden={!live}
+              aria-label={
+                cut.source
+                  ? 'Monty with a customer in the barber chair'
+                  : 'Monty waiting next to an empty barber chair'
+              }
+            />
           </div>
-          <div className="screenScroll" ref={view}>
-            <div className="studioScreen">{children}</div>
+          <div className="tvSet" data-anchor="tv" hidden={page !== 'photo' || !!told.reviewing}>
+            <CricketTV />
           </div>
-        </div>
-        {minimized && (
-          <button
-            ref={restore}
-            type="button"
-            className="restoreWindow"
-            aria-label="Restore haircut window"
-            onClick={() => toggleSmall(false)}
-          >
-            <PanelRightOpen />
-            Open{' '}
-            {
-              {
-                photo: 'photo',
-                style: 'styles',
-                preview: 'preview',
-                barber: 'barber plan',
-                saved: 'saved cuts',
-              }[page]
-            }
-          </button>
+        </section>
+        <div className="stageArea" aria-hidden="true" />
+        {live && (
+          <div className="propTags" aria-hidden="true">
+            {markers.map((id) => (
+              <span key={id} data-anchor={'prop:' + id} className={pointed === id ? 'on' : ''}>
+                {props[id]}
+                {id === 'album' && saved > 0 && <b>{saved}</b>}
+              </span>
+            ))}
+            {line >= 0 && (
+              <p className="speech" data-anchor="talk">
+                {chatter[line]}
+              </p>
+            )}
+          </div>
         )}
+        <div className="screenScroll" ref={scroller}>
+          <div className="studioScreen">{children}</div>
+        </div>
+        <Radio notify={notify} />
       </div>
-      <Radio notify={notify} />
-    </div>
+    </Stage.Provider>
   )
 }

@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'
 
 // Use a bundled portrait through the normal upload flow. Only the style recommendation
 // is simulated. Both successful fittings run through the local photo engine.
-const origin = 'http://127.0.0.1:4811'
+const origin = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 const key = 'intercepted-recommendation-test'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] })
 try {

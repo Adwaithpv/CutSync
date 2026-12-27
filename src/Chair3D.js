@@ -132,6 +132,10 @@ export function makeChair() {
   const steel = material(0xe1dfdc, 0.165, 0.92, { envMapIntensity: 1.62 })
   const iron = material(0x282220, 0.35, 0.73)
   const rubber = material(0x191713, 0.73)
+  // The customer's legs arrive and leave with the customer.
+  const trousers = material(0x191713, 0.73)
+  const shoes = material(0x282220, 0.35, 0.73)
+  const legs = new THREE.Group()
 
   // Cast pedestal, hydraulic column and brushed trim.
   turned(steel, [
@@ -254,9 +258,9 @@ export function makeChair() {
       0.018,
       steel,
     )
-    blob(sign * 0.121, 0.249, 0.49, rubber, 0.079, 0.169, 0.093)
-    blob(sign * 0.121, 0.172, 0.565, iron, 0.081, 0.06, 0.161)
-    blob(sign * 0.121, 0.126, 0.565, rubber, 0.082, 0.014, 0.162)
+    blob(sign * 0.121, 0.249, 0.49, trousers, 0.079, 0.169, 0.093)
+    blob(sign * 0.121, 0.172, 0.565, shoes, 0.081, 0.06, 0.161)
+    blob(sign * 0.121, 0.126, 0.565, trousers, 0.082, 0.014, 0.162)
   }
   box(0.534, 0.038, 0.25, 0.018, steel, 0, 0.09, 0.606)
   box(0.51, 0.013, 0.23, 0.006, rubber, 0, 0.113, 0.606)
@@ -283,7 +287,9 @@ export function makeChair() {
     const combined = geometries.length === 1 ? geometries[0] : mergeGeometries(geometries)
     const mesh = new THREE.Mesh(combined, finish)
     mesh.castShadow = mesh.receiveShadow = true
-    root.add(mesh)
+    ;(finish === trousers || finish === shoes ? legs : root).add(mesh)
   }
+  root.add(legs)
+  root.userData.legs = legs
   return root
 }

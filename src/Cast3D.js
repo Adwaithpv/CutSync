@@ -3,8 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { makeArms } from './BarberArms3D'
 import { fabric, swatch } from './Fabric3D'
-import { eyeMaterial, fleshMaterial, makeEye } from './Flesh3D'
+import { eyeMaterial, fleshMaterial, makeEye, showFade } from './Flesh3D'
 import { hairVolume, makeStrands } from './Strands3D'
+import { makeHair } from './shop/Hair3D'
 import { asset } from './runtime'
 
 const { sin, cos, PI } = Math
@@ -35,18 +36,44 @@ async function load(name) {
   return { root, part, info }
 }
 
-function dressHead({ root, part, info }, look, eyes, small) {
+/** Monty's pompadour never changes. Read his strands straight from the groom. */
+function fixedHair(points, look) {
+  const { points: n, unit, strands } = points.userData
+  const src = points.geometry.getAttribute('position'),
+    data = new Float32Array(strands * n * 4)
+  for (let i = 0; i < strands * n; i++)
+    data.set(
+      [src.getX(i), src.getY(i), src.getZ(i)].map((v, k) => v * unit - look.centre[k]),
+      i * 4,
+    )
+  return { mesh: makeStrands(points, look), shadow: hairVolume(data, strands * n, look.centre) }
+}
+
+function dressHead({ root, part, info }, colours, eyes, small, changes) {
   const head = part('head')
   const points = part('hair')
   points.removeFromParent()
-  const hair = makeStrands(points, {
+  const look = {
     centre: info.hairCentre,
     copies: small ? 1 : 2,
     thick: small ? 0.0004 : 0.00026,
-    ...look,
-  })
-  const volume = hairVolume(points, info.hairCentre)
-  head.add(hair, volume)
+    ...colours,
+  }
+  root.updateWorldMatrix(true, true)
+  const hair = changes
+    ? makeHair(points, part('face').geometry.getAttribute('position'), {
+        ...look,
+        eye: (info.eyes[0][1] + info.eyes[1][1]) / 2,
+        origin: head.getWorldPosition(new T.Vector3()).toArray(),
+      })
+    : fixedHair(points, look)
+  head.add(hair.mesh, hair.shadow)
+  if (changes)
+    showFade(part('face').material, {
+      fade: hair.fade,
+      eye: (info.eyes[0][1] + info.eyes[1][1]) / 2,
+      origin: head.getWorldPosition(new T.Vector3()).toArray(),
+    })
   points.geometry.dispose()
   const turn = new T.Quaternion(...info.eyeTurn)
   const balls = info.eyes.map((at) => {
@@ -59,7 +86,7 @@ function dressHead({ root, part, info }, look, eyes, small) {
     return eye
   })
   root.traverse((o) => {
-    if (!o.isMesh || o === hair || o === volume) return
+    if (!o.isMesh || o === hair.mesh || o.name === 'Hair shadow') return
     o.castShadow = o.receiveShadow = true
     o.frustumCulled = false
   })
@@ -69,6 +96,7 @@ function dressHead({ root, part, info }, look, eyes, small) {
   }
   return {
     head,
+    hair,
     neck: part('neck'),
     express(t, offset, beat) {
       const phase = ((t + offset) % beat) - 1.56
@@ -88,7 +116,7 @@ export async function loadCast({ small = false } = {}) {
   const [barber, guest] = await Promise.all([load('monty'), load('customer')])
   const eyes = eyeMaterial()
   const monty = dressHead(barber, { color: 0x120f0e, sheen: 0x58483e }, eyes, small)
-  const client = dressHead(guest, { color: 0x120e0c, sheen: 0x57443a }, eyes, small)
+  const client = dressHead(guest, { color: 0x120e0c, sheen: 0x57443a }, eyes, small, true)
 
   const cotton = fabric('cotton')
   const [skinMap, skinRelief] = swatch('skin')
@@ -123,20 +151,27 @@ export async function loadCast({ small = false } = {}) {
   barber.root.add(tools.root)
   addHardware(barber)
 
+  shoes(barber.root)
   const target = new T.Vector3(),
     pivot = new T.Vector3(...guest.info.pivot)
   const headHome = client.head.position.clone()
+  const waist = new T.Vector3(-0.355, 0, -0.252)
   const lean = new T.Vector3()
+  const up = new T.Vector3(0, 1, 0)
   return {
     barber: barber.root,
     guest: guest.root,
-    /** place: where the head pivot of the customer sits in the room. */
-    update(t, place) {
+    hair: client.hair,
+    /** place: where the head pivot of the customer sits in the room.
+     * pose.work: 1 while cutting, 0 with the tools held low. pose.turn: the
+     * chair. pose.step: how far Monty has stepped back, pose.face: his body
+     * turned towards the room. pose.talk: he is speaking. */
+    update(t, place, { work = 1, turn = 0, step = 0, face = 0, talk = 0 } = {}) {
       const nod = sin(t * 1.65),
         look = 0.5 + 0.5 * sin(t * 0.84)
       // Breathing lifts the cape a little. The head turns on the neck.
       guest.root.position.set(place.x, 0, place.z)
-      guest.root.rotation.y = -0.044 + 0.043 * cos(0.8 * t)
+      guest.root.rotation.y = turn - 0.044 + 0.043 * cos(0.8 * t)
       client.neck.rotation.set(0.014 * nod, -0.05 * look + 0.02, -0.018 + 0.014 * sin(t * 1.07), 'YXZ')
       client.head.rotation.set(
         -0.045 + 0.025 * nod,
@@ -148,28 +183,61 @@ export async function loadCast({ small = false } = {}) {
       const breath = 0.5 + 0.5 * sin(1.57 * t)
       guest.part('cape').scale.set(1 + 0.004 * breath, 1 + 0.0015 * breath, 1 + 0.007 * breath)
 
-      const action = 0.5 + 0.5 * cos((2 * PI * t) / 6.6 - 0.44)
+      const action = (0.5 + 0.5 * cos((2 * PI * t) / 6.6 - 0.44)) * work
       const shift = 0.016 * action - 0.007
-      lean.set(shift, 0.002 * sin(t * 2.3), shift * 0.7)
-      barber.root.position.copy(lean)
-      monty.neck.rotation.set(-0.05 + 0.05 * action, -0.06 + 0.07 * action, 0, 'YXZ')
+      lean.set(
+        shift - 0.3 * step,
+        0.002 * sin(t * 2.3) + 0.004 * talk * sin(t * 6.1) + 0.02 * sin(PI * step),
+        shift * 0.7 - 0.14 * step,
+      )
+      // Turn on his heels, not around the middle of the shop.
+      barber.root.rotation.y = face
+      barber.root.position.copy(waist).applyAxisAngle(up, face).negate().add(waist).add(lean)
+      monty.neck.rotation.set(-0.05 + 0.05 * action, -0.06 + 0.07 * action + 0.12 * (1 - work), 0, 'YXZ')
       monty.head.rotation.set(
-        -0.06 + 0.06 * action + 0.028 * sin(2.32 * t),
-        -0.05 + 0.1 * action,
-        -0.03 + 0.04 * sin(t * 1.23),
+        -0.06 + 0.06 * action + 0.028 * sin(2.32 * t) + 0.05 * talk * sin(t * 5.3),
+        -0.05 + 0.1 * action + 0.2 * (1 - work) * (0.6 + 0.4 * look),
+        -0.03 + 0.04 * sin(t * 1.23) + 0.03 * talk * sin(t * 3.1),
         'YXZ',
       )
-      target.set(place.x, pivot.y + 0.0027 * nod, place.z).sub(lean)
-      tools.update(t, target)
+      barber.root.updateMatrixWorld()
+      target.set(place.x, pivot.y + 0.0027 * nod, place.z)
+      barber.root.worldToLocal(target)
+      tools.update(t, target, work)
 
       // Short saccades: Monty tracks the blade, the customer the mirror.
       const sweep = Math.tanh(5 * sin(t * 1.04 + 0.7))
-      monty.gaze(0.27 + 0.05 * sweep, -0.24 + 0.04 * sin(t * 1.61))
+      monty.gaze(T.MathUtils.lerp(0.1, 0.27, work) + 0.05 * sweep, -0.24 * work + 0.04 * sin(t * 1.61))
       const second = Math.tanh(5 * sin(t * 1.04 + 1.7))
       client.gaze(0.04 + 0.09 * second, 0.015 + 0.03 * second)
       monty.express(t, 0, 4.21)
       client.express(t, 1, 5.12)
     },
+  }
+}
+
+/** Trousers end at the ankle. In the wide view he needs something to stand in. */
+function shoes(root) {
+  const leather = new T.MeshPhysicalMaterial({ color: 0x24120c, roughness: 0.34, clearcoat: 0.5 })
+  const sole = new T.MeshStandardMaterial({ color: 0x120c08, roughness: 0.8 })
+  for (const [x, z, turn] of [
+    [-0.45, -0.19, -0.05],
+    [-0.22, -0.13, 0.5],
+  ]) {
+    const shoe = new T.Group()
+    const upper = new T.Mesh(new T.SphereGeometry(1, 28, 18).scale(0.052, 0.058, 0.145), leather)
+    upper.position.set(0, 0.052, 0.05)
+    const ankle = new T.Mesh(new T.CylinderGeometry(0.045, 0.054, 0.11, 24), leather)
+    ankle.position.set(0, 0.085, -0.02)
+    const base = new T.Mesh(new T.SphereGeometry(1, 28, 10).scale(0.057, 0.018, 0.152), sole)
+    base.position.set(0, 0.014, 0.05)
+    shoe.add(upper, ankle, base)
+    shoe.position.set(x, 0, z)
+    shoe.rotation.y = turn
+    shoe.traverse((o) => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = true
+    })
+    root.add(shoe)
   }
 }
 

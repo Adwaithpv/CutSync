@@ -21,7 +21,8 @@ import { Compare, Info } from './components'
 import { Heading, Monty } from './Monty'
 import { MontyActor } from './MontyActor'
 import { SelfieCamera } from './SelfieCamera'
-import { MotionSwitch, ShopOrnament } from './Salon'
+import { MotionSwitch, SoundSwitch } from './Salon'
+import { useProp, useStage } from './shop/stage'
 import { styles, prepare, request, fields } from './data'
 import { demo } from './preview'
 import { HairProfile } from './HairProfile'
@@ -68,6 +69,7 @@ export function Header({ page, go, settings, saved, config, unlocked, busy, resu
           </nav>
         )}
         <div className="barTools">
+          <SoundSwitch />
           <MotionSwitch />
           {page === 'saved' ? (
             <button className="savedAccess" onClick={() => go(resume)}>
@@ -104,7 +106,7 @@ function PhotoReview({ image, confirm, cancel, busy, error, camera, upload, capt
   }
   return (
     <section className="reviewFrame">
-      <div className="photoProof">
+      <div className="photoProof" data-anchor="mirror">
         <img src={image} alt="Photo to use for the try-on" />
         <button className="outline" onClick={captured ? camera : upload} disabled={busy}>
           {captured ? (
@@ -118,7 +120,7 @@ function PhotoReview({ image, confirm, cancel, busy, error, camera, upload, capt
           )}
         </button>
       </div>
-      <div className="reviewCopy">
+      <div className="reviewCopy ticket">
         <Heading title="Check your photo" />
         <p>
           {hosted
@@ -245,6 +247,8 @@ export function PhotoStep({ source, accept, resume }) {
       if (seq === turn.current) setBusy(false)
     }
   }
+  useStage({ reviewing: !!image })
+  useProp('camera', () => !busy && !image && shoot())
   useEffect(() => {
     window.addEventListener('popstate', reset)
     return () => {
@@ -298,8 +302,8 @@ export function PhotoStep({ source, accept, resume }) {
         />
       ) : (
         <section className="welcome">
-          <div className="welcomeCopy">
-            <ShopOrnament />
+          <div className="welcomeCopy dialogue">
+            <span className="namePlate">Monty</span>
             <Heading title={source ? 'Change your photo' : 'Take a seat'} />
             <p className="lead">
               {source
@@ -367,9 +371,14 @@ export function PhotoStep({ source, accept, resume }) {
   )
 }
 
-function StyleTile({ style, selected, choose, fit }) {
+function StyleTile({ style, selected, choose, fit, point }) {
   return (
     <button
+      data-anchor={'style:' + style.id}
+      onPointerEnter={(e) => e.pointerType !== 'touch' && point(style)}
+      onPointerLeave={() => point(null)}
+      onFocus={() => point(style)}
+      onBlur={() => point(null)}
       className={'tile' + (selected ? ' selected' : '')}
       onClick={() => choose(style)}
       aria-label={style.name}
@@ -407,75 +416,84 @@ export function StyleStep({
   const matches = shortlist(cut.hair, 'Surprise me', cut.shape)
   const now = filters === 'For you'
   const list = now ? matches : styles.filter((s) => filters === 'All' || s.length === filters)
+  const [pointed, point] = useState(null)
+  useStage({ list: list.map((s) => s.id), hover: pointed })
   return (
     <main className="flowPage styleStep">
-      <Heading title="Pick a style">
-        <button className="changeSource" onClick={onPhoto}>
-          <img src={cut.source} alt="" />
-          Change photo
-        </button>
-      </Heading>
-      <HairProfile {...{ cut, changeHair, scan }} />
-      {undoHair && (
-        <div role="status" className="hairDraft">
-          Choose a cut to update your previous plan.
-          <button className="textBtn" onClick={undoHair}>
-            Undo hair changes
+      <section className="dialogue">
+        <span className="namePlate">Monty</span>
+        <Heading title="Pick a style">
+          <button className="changeSource" onClick={onPhoto}>
+            <img src={cut.source} alt="" />
+            Change photo
+          </button>
+        </Heading>
+        {undoHair ? (
+          <div role="status" className="hairDraft">
+            Choose a cut to update your previous plan.
+            <button className="textBtn" onClick={undoHair}>
+              Undo hair changes
+            </button>
+          </div>
+        ) : (
+          <p className="line">
+            {pointed
+              ? pointed.detail
+              : 'Point at a picture to try it on the customer in the chair. Choose it and I’ll fit it to your photo.'}
+          </p>
+        )}
+        <div className="stylePaths">
+          <button className="montyPick" aria-label="Find my style" onClick={suggest}>
+            <MontyActor quiet />
+            <span>
+              <strong>Find my style</strong>
+              <small>What can I get today?</small>
+            </span>
+            <ChevronRight />
+          </button>
+          <button className="bringIn" aria-label="Add a reference" onClick={upload}>
+            <span className="miniPrints" aria-hidden="true">
+              <i />
+              <img src={asset('styles/waves.png')} alt="" />
+              <ImagePlus />
+            </span>
+            <span>
+              <strong>Add a reference</strong>
+              <small>Pinterest, Reels, photos or videos</small>
+            </span>
+            <ChevronRight />
           </button>
         </div>
-      )}
-      <div className="stylePaths">
-        <button className="montyPick" aria-label="Find my style" onClick={suggest}>
-          <MontyActor quiet />
-          <span>
-            <strong>Find my style</strong>
-            <small>What can I get today?</small>
-          </span>
-          <ChevronRight />
-        </button>
-        <button className="bringIn" aria-label="Add a reference" onClick={upload}>
-          <span className="miniPrints" aria-hidden="true">
-            <i />
-            <img src={asset('styles/waves.png')} alt="" />
-            <ImagePlus />
-          </span>
-          <span>
-            <strong>Add a reference</strong>
-            <small>Pinterest, Reels, photos or videos</small>
-          </span>
-          <ChevronRight />
-        </button>
-      </div>
-      {strip}
-      <div className="galleryHead">
-        <h2>{now ? 'Cuts for today' : 'Style library'}</h2>
-        <div role="group" aria-label="Filter by hair length">
-          {['For you', 'All', 'Short', 'Medium', 'Long'].map((label) => (
-            <button key={label} aria-pressed={label === filters} onClick={() => setFilters(label)}>
-              {label}
-            </button>
+        {strip}
+      </section>
+      <div className="wallBoard">
+        <div className="galleryHead" data-anchor="board">
+          <h2>{now ? 'Cuts for today' : 'Style library'}</h2>
+          <div role="group" aria-label="Filter by hair length">
+            {['For you', 'All', 'Short', 'Medium', 'Long'].map((label) => (
+              <button key={label} aria-pressed={label === filters} onClick={() => setFilters(label)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="looks" role="group" aria-label="Choose a style to preview">
+          {list.map((s) => (
+            <StyleTile
+              key={s.id}
+              style={s}
+              selected={cut.style?.id === s.id}
+              choose={choose}
+              point={point}
+              fit={assess(cut.hair, s)}
+            />
           ))}
         </div>
-      </div>
-      {!now && (
-        <p className="hairLibrary">
-          Labelled styles are inspiration. Their plans explain what to keep or grow first.
-        </p>
-      )}
-      <div
-        className={'looks' + (now && list.length < 4 ? ' shortList' : '')}
-        role="group"
-        aria-label="Choose a style to preview"
-      >
-        {list.map((s) => (
-          <StyleTile
-            key={s.id}
-            style={s}
-            selected={cut.style?.id === s.id}
-            choose={choose}
-            fit={assess(cut.hair, s)}
-          />
-        ))}
+        {!now && (
+          <p className="hairLibrary">
+            Labelled styles are inspiration. Their plans explain what to keep or grow first.
+          </p>
+        )}
         {now && list.length < 4 && (
           <div className="hairLimit" role="status">
             <h3>
@@ -487,12 +505,12 @@ export function StyleStep({
             </h3>
             <p>
               {!list.length
-                ? 'Choose your top length above. You can still browse all styles for inspiration.'
+                ? 'Choose your top length in “Your hair today”. You can still browse all styles for inspiration.'
                 : cut.hair.length === 'buzz'
                   ? 'A tidy-up is possible now. Let the front grow until you can sweep it across before trying a lifted style.'
                   : cut.hair.length === 'short'
                     ? 'The longer looks need more length at the front. Keep the top if you want a fringe or a quiff later.'
-                    : 'The other looks need a different length, texture or coverage. Check the details above to refine the list.'}
+                    : 'The other looks need a different length, texture or coverage. Check your hair details to refine the list.'}
             </p>
             <button className="textBtn" onClick={() => setFilters('All')}>
               Explore other looks <ArrowRight size={16} />
@@ -500,6 +518,7 @@ export function StyleStep({
           </div>
         )}
       </div>
+      <HairProfile {...{ cut, changeHair, scan }} />
     </main>
   )
 }
@@ -508,22 +527,8 @@ export function PreviewStep({ cut, go, actions, show, strip, loading }) {
   const { plan } = cut
   return (
     <main className="flowPage previewStep">
-      <Heading
-        title={
-          cut.advice?.ready === false
-            ? 'Goal preview'
-            : cut.preview?.original
-              ? 'Your plan'
-              : 'Your preview'
-        }
-      >
-        <button className="outline changeStyle" onClick={() => go('style')}>
-          <ArrowLeft />
-          Change style
-        </button>
-      </Heading>
       <div className="previewLayout">
-        <div className="compareStage">
+        <div className="compareStage" data-anchor="mirror">
           <Compare cut={cut} {...actions} loading={loading} />
           <div className="underPic">
             {!cut.preview?.original && (
@@ -535,7 +540,39 @@ export function PreviewStep({ cut, go, actions, show, strip, loading }) {
             <span>{cut.source === demo ? 'Sample photo' : 'Your photo'}</span>
           </div>
         </div>
-        <section className="previewInfo">
+        <section className="dialogue">
+          <span className="namePlate">Monty</span>
+          <Heading
+            title={
+              cut.advice?.ready === false
+                ? 'Goal preview'
+                : cut.preview?.original
+                  ? 'Your plan'
+                  : 'Your preview'
+            }
+          >
+            <button className="outline changeStyle" onClick={() => go('style')}>
+              <ArrowLeft />
+              Change style
+            </button>
+          </Heading>
+          <Monty cut={cut} loading={loading} onOpen={() => show('guide')} />
+          <div className="decision">
+            <button className="primary fill" disabled={loading} onClick={() => go('barber')}>
+              Create barber plan <ArrowRight />
+            </button>
+            <button
+              className="saveIcon"
+              aria-label="Save cut"
+              title="Save cut"
+              onClick={() => show('save')}
+              disabled={loading}
+            >
+              <Bookmark fill={cut.id ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+        </section>
+        <section className="previewInfo ticket">
           {cut.advice && (!cut.advice.ready || cut.advice.original) && (
             <section className="hairNotice">
               <b>{cut.advice.ready ? 'Today’s plan' : cut.advice.label + ' · Goal preview'}</b>
@@ -550,7 +587,6 @@ export function PreviewStep({ cut, go, actions, show, strip, loading }) {
               )}
             </section>
           )}
-          <Monty cut={cut} loading={loading} onOpen={() => show('guide')} />
           <div className="previewSummary">
             <h2>{cut.advice?.ready === false ? 'Today’s tidy-up' : 'Cut details'}</h2>
             <dl>
@@ -571,20 +607,6 @@ export function PreviewStep({ cut, go, actions, show, strip, loading }) {
             </p>
           </div>
           {strip}
-          <div className="decision">
-            <button className="primary fill" disabled={loading} onClick={() => go('barber')}>
-              Create barber plan <ArrowRight />
-            </button>
-            <button
-              className="saveIcon"
-              aria-label="Save cut"
-              title="Save cut"
-              onClick={() => show('save')}
-              disabled={loading}
-            >
-              <Bookmark fill={cut.id ? 'currentColor' : 'none'} />
-            </button>
-          </div>
         </section>
       </div>
     </main>

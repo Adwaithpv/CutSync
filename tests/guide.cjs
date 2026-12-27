@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright-core')
+const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 
 // A tenth of a second of mono silence. Chrome still needs to decode and play it.
 function silence() {
@@ -77,7 +78,7 @@ async function run() {
       return route.abort()
     })
 
-    await page.goto('http://127.0.0.1:4811/')
+    await page.goto(site + '/')
     await click('Use sample')
     await page.locator('[name=hair-length]').selectOption('long')
     await page.locator('[name=hair-sides]').selectOption('overEar')

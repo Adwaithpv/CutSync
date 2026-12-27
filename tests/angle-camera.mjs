@@ -4,7 +4,7 @@ import path from 'node:path'
 import { chromium } from 'playwright-core'
 
 // A deterministic feed keeps Chrome's simulated camera connected on Windows.
-const origin = 'http://127.0.0.1:4811'
+const origin = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 const camera = path.resolve('test-results', 'angle-camera-' + process.pid + '.y4m')
 const frame = Buffer.concat([Buffer.from('FRAME\n'), Buffer.alloc((640 * 480 * 3) / 2, 128)])
 fs.mkdirSync('test-results', { recursive: true })

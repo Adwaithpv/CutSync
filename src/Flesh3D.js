@@ -42,6 +42,37 @@ export function fleshMaterial(options, { map, tint = false } = {}) {
   return mat
 }
 
+/** The painted scalp gives way to skin where the clippers have been. */
+export function showFade(mat, { fade, origin, eye }) {
+  const compile = mat.onBeforeCompile
+  mat.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer)
+    shader.uniforms.fade = fade
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         vBind = position - vec3(${[origin[0], origin[1] + eye, origin[2]].map((x) => x.toFixed(5)).join(',')});`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBind;\nuniform vec4 fade;')
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `float scalp = smoothstep(.13, .03, diffuseColor.g) * smoothstep(.85, 1.02, atan(abs(vBind.x), vBind.z));
+         float clipped = 1. - smoothstep(fade.x - .02, fade.y, vBind.y);
+         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.3, .135, .078), scalp * clipped * fade.z);
+         // The painted end of the brow used to hide under the old hairstyle.
+         float turn = atan(abs(vBind.x), vBind.z);
+         float tail = smoothstep(.66, .72, turn) * smoothstep(1., .9, turn)
+           * smoothstep(-.012, -.006, vBind.y) * smoothstep(.034, .028, vBind.y);
+         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.46, .19, .1), tail * smoothstep(.17, .09, diffuseColor.g));
+         #include <roughnessmap_fragment>`,
+      )
+  }
+  mat.customProgramCacheKey = () => 'flesh fade'
+}
+
 /** Iris, sclera and wetness, painted once and shared by all four eyes. */
 export function eyeMaterial() {
   const n = 512,

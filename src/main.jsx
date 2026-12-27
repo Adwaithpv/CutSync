@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Plus, ArrowRight, Bookmark, Trash2, Download, ShieldCheck, LoaderCircle } from 'lucide-react'
+import { Plus, ArrowRight, Bookmark, Trash2, Download, ShieldCheck } from 'lucide-react'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/fraunces/full.css'
@@ -32,9 +32,17 @@ import './hair.css'
 import './scan.css'
 import { Salon } from './Salon'
 import './salon.css'
-import './salon-plan.css'
-import './panorama.css'
+import './game.css'
 import { asset, hosted } from './runtime'
+// Monty needs a moment for the cut, even when the preview is ready at once.
+const CUT_TIME = 2300
+const watchCut = (signal) =>
+  new Promise((done) => {
+    const live = document.querySelector('.shopPhoto[data-renderer="live"]')
+    if (!live || document.hidden || document.documentElement.dataset.motion === 'paused') return done()
+    const id = setTimeout(done, CUT_TIME)
+    signal.addEventListener('abort', () => (clearTimeout(id), done()))
+  })
 const emptyCut = () => ({ source: '', style: null })
 function SavedStart({ go }) {
   return (
@@ -418,7 +426,10 @@ function App() {
         next.advice = guidance(next.hair, next.style)
         next.plan = next.advice.plan
       }
-      const preview = await renderPreview(next.source, style, next.fit, signal, next.advice?.original)
+      const [preview] = await Promise.all([
+        renderPreview(next.source, style, next.fit, signal, next.advice?.original),
+        adjust || item ? null : watchCut(signal),
+      ])
       if (seq !== tick.current) return
       setCut({ ...next, preview })
       navigate('preview')
@@ -504,7 +515,11 @@ function App() {
   return (
     <>
       <Header {...{ page, go, settings, saved, config, unlocked, busy, resume }} />
-      <Salon page={page} notify={notify}>
+      <Salon
+        {...{ page, notify, cut, busy, pendingStyle }}
+        saved={saved.length}
+        onAlbum={() => go('saved')}
+      >
         {page === 'photo' && (
           <PhotoStep source={cut.source} accept={acceptPhoto} resume={() => go('style')} />
         )}
@@ -534,20 +549,18 @@ function App() {
           <PreviewStep {...{ cut, go, actions, strip }} show={setModal} loading={busy} />
         )}
         {busy && pendingStyle && (
-          <Dialog title="Fitting your cut" close={cancelFit}>
-            <div className="fitPreview" role="status">
-              <img alt="" src={pendingStyle.src} />
-              <div>
-                <h3>{pendingStyle.name}</h3>
-                <p className="muted">
-                  <LoaderCircle className="spin" /> Preparing your preview…
-                </p>
-              </div>
+          <section className="cutting dialogue" role="status" aria-label="Fitting your cut">
+            <span className="namePlate">Monty</span>
+            <img alt="" src={pendingStyle.src} />
+            <div>
+              <h2>{pendingStyle.name}, coming up</h2>
+              <p>Hold still for a moment. I’m preparing your preview.</p>
+              <i className="cutProgress" aria-hidden="true" />
             </div>
-            <button className="outline wide" onClick={cancelFit}>
+            <button className="outline" onClick={cancelFit}>
               Cancel
             </button>
-          </Dialog>
+          </section>
         )}
         {page === 'barber' && (
           <Barber

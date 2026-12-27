@@ -59,6 +59,49 @@ const fragmentShader = `
     #include <colorspace_fragment>
   }`
 
+/** Colour of the fibres, shared by both heads of hair. */
+export const strandShader = ({ centre, color, sheen, thick }) => ({
+  fragmentShader,
+  uniforms: {
+    centre: { value: new T.Vector3(...centre) },
+    base: { value: new T.Color(color) },
+    sheen: { value: new T.Color(sheen) },
+    pixel: { value: 0.0005 },
+    thick: { value: thick },
+    keyDir: { value: new T.Vector3() },
+    keyColor: { value: new T.Color() },
+    rimDir: { value: new T.Vector3() },
+    rimColor: { value: new T.Color() },
+    fillDir: { value: new T.Vector3() },
+    fillColor: { value: new T.Color() },
+    sky: { value: new T.Color() },
+    ground: { value: new T.Color() },
+  },
+})
+
+/** Lights are shared with the room, in the space of the camera. */
+export function bindLights(material) {
+  const at = new T.Vector3()
+  return (renderer, scene, camera) => {
+    const u = material.uniforms,
+      lights = scene.userData.lights
+    if (!lights) return
+    for (const k of ['key', 'rim', 'fill']) {
+      const l = lights[k]
+      u[k + 'Dir'].value
+        .copy(l.position)
+        .sub(at.copy(l.target.position))
+        .transformDirection(camera.matrixWorldInverse)
+      u[k + 'Color'].value.copy(l.color).multiplyScalar(l.intensity)
+    }
+    u.sky.value.copy(lights.sky.color).multiplyScalar(lights.sky.intensity)
+    u.ground.value.copy(lights.sky.groundColor).multiplyScalar(lights.sky.intensity)
+    const h = renderer.getRenderTarget()?.height || renderer.domElement.height
+    u.pixel.value = (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))) / h
+    material.uniformsNeedUpdate = true
+  }
+}
+
 export function makeStrands(
   points,
   { centre, color, sheen, copies = 3, thick = 0.00021, spread = 0.0016 },
@@ -122,63 +165,28 @@ export function makeStrands(
   g.setIndex(new T.BufferAttribute(index, 1))
   const material = new T.ShaderMaterial({
     vertexShader,
-    fragmentShader,
     side: T.DoubleSide,
-    uniforms: {
-      centre: { value: new T.Vector3(...centre) },
-      base: { value: new T.Color(color) },
-      sheen: { value: new T.Color(sheen) },
-      pixel: { value: 0.0005 },
-      thick: { value: thick },
-      keyDir: { value: new T.Vector3() },
-      keyColor: { value: new T.Color() },
-      rimDir: { value: new T.Vector3() },
-      rimColor: { value: new T.Color() },
-      fillDir: { value: new T.Vector3() },
-      fillColor: { value: new T.Color() },
-      sky: { value: new T.Color() },
-      ground: { value: new T.Color() },
-    },
+    ...strandShader({ centre, color, sheen, thick }),
   })
   const mesh = new T.Mesh(g, material)
   mesh.name = 'Hair strands'
   mesh.frustumCulled = false
-  const at = new T.Vector3()
-  // Lights are shared with the room, in the space of the camera.
-  mesh.onBeforeRender = (renderer, scene, camera) => {
-    const u = material.uniforms,
-      lights = scene.userData.lights
-    if (!lights) return
-    for (const k of ['key', 'rim', 'fill']) {
-      const l = lights[k]
-      u[k + 'Dir'].value
-        .copy(l.position)
-        .sub(at.copy(l.target.position))
-        .transformDirection(camera.matrixWorldInverse)
-      u[k + 'Color'].value.copy(l.color).multiplyScalar(l.intensity)
-    }
-    u.sky.value.copy(lights.sky.color).multiplyScalar(lights.sky.intensity)
-    u.ground.value.copy(lights.sky.groundColor).multiplyScalar(lights.sky.intensity)
-    const h = renderer.getRenderTarget()?.height || renderer.domElement.height
-    u.pixel.value = (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))) / h
-    material.uniformsNeedUpdate = true
-  }
+  mesh.onBeforeRender = bindLights(material)
   return mesh
 }
 
-/** A smooth volume just inside the hair. It throws the soft shadow of the
+/** `data` holds xyz and shade of each point, relative to the centre.
+ * A smooth volume just inside the hair. It throws the soft shadow of the
  * hairstyle on the face and hides the scalp between strands. */
-export function hairVolume(points, centre, inset = 0.72) {
-  const { points: n, unit, strands } = points.userData
-  const src = points.geometry.getAttribute('position')
+export function hairVolume(data, count, centre, inset = 0.72) {
   const w = 40,
     h = 24
   const r = new Float32Array(w * h)
   const v = new T.Vector3(),
     c = new T.Vector3(...centre)
   const bins = Array.from({ length: w * h }, () => [])
-  for (let i = 0; i < strands * n; i += 1) {
-    v.fromBufferAttribute(src, i).multiplyScalar(unit).sub(c)
+  for (let i = 0; i < count; i++) {
+    v.fromArray(data, i * 4)
     const l = v.length()
     const a = Math.floor(((Math.atan2(v.x, v.z) / Math.PI) * 0.5 + 0.5) * w) % w
     const b = Math.min(h - 1, Math.floor((Math.asin(v.y / l) / Math.PI + 0.5) * h))

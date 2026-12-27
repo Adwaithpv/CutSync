@@ -21,29 +21,18 @@ try {
   await page.route('**/stage', (r) =>
     r.fulfill({
       contentType: 'text/html',
-      body: '<body style="margin:0"><div class="shopScene" data-close="false"><canvas style="width:800px;height:800px"></canvas></div>',
+      body: '<canvas></canvas>',
     }),
   )
   await page.goto(server.resolvedUrls.local[0] + 'stage')
   await page.evaluate(async (fps) => {
-    // Step the clock by hand, so that slow computers render the same film.
-    let now = 0,
-      next
-    window.requestAnimationFrame = (fn) => ((next = fn), 1)
-    window.cancelAnimationFrame = () => {}
-    performance.now = () => now
-    const { mountStudio } = await import('/src/Studio3D.js')
+    const { mountStudio } = await import('/studio/scene.js')
     const canvas = document.querySelector('canvas')
-    await mountStudio(
-      canvas,
-      () => {},
-      () => {},
-    )
-    await new Promise((r) => setTimeout(r, 300))
+    const draw = await mountStudio(canvas, 960)
+    let t = 0.98
+    // Step the clock by hand, so that slow computers render the same film.
     window.shoot = () => {
-      const run = next
-      now += 1000 / fps
-      run(now)
+      draw((t += 1 / fps))
       return canvas.toDataURL('image/png').split(',')[1]
     }
   }, FPS)

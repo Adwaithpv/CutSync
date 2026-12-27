@@ -2,6 +2,7 @@
 const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 async function test() {
   const b = await chromium.launch({ headless: true, channel: 'chrome' })
   const p = await b.newPage({ viewport: { width: 390, height: 844 } })
@@ -37,7 +38,7 @@ async function test() {
     )
   }
   try {
-    await p.goto('http://127.0.0.1:4811', { waitUntil: 'networkidle' })
+    await p.goto(site, { waitUntil: 'networkidle' })
     await click('Use sample')
     await p.getByRole('button', { name: /^Add a reference\b/ }).click()
     await fits()

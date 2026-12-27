@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core'
 
 // Exercise the real photo worker. Intercept every provider call and never
 // forward the synthetic key to the loopback photo service.
-const origin = 'http://127.0.0.1:4811'
+const origin = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 const key = 'intercepted-angle-test'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] })
 try {

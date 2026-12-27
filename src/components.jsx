@@ -24,7 +24,7 @@ import { guidance, hairFields, hairProfile, shortlist } from './hair'
 import { currentPreview, demo, renderPreview } from './preview'
 import { RecommendationShow } from './Presenter'
 
-export function Dialog({ title, close, children, large = false }) {
+export function Dialog({ title, close, children, large = false, aside = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const d = ref.current
@@ -36,7 +36,7 @@ export function Dialog({ title, close, children, large = false }) {
     <dialog
       ref={ref}
       aria-label={title}
-      className={large ? 'large' : ''}
+      className={large ? 'large' : aside ? 'aside' : ''}
       onCancel={(e) => {
         e.preventDefault()
         close()

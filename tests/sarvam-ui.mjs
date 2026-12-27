@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core'
 import { sarvam } from '../server/sarvam.mjs'
 import assert from 'node:assert/strict'
+const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 const browser = await chromium.launch({
   headless: true,
   channel: 'chrome',
@@ -95,7 +96,7 @@ const fake = async (url, opt) => {
 await page.route('**/api/*', async (r) => {
   const req = r.request(),
     u = new URL(req.url())
-  if (u.origin !== 'http://127.0.0.1:4811') return r.abort()
+  if (u.origin !== site) return r.abort()
   if (!u.pathname.startsWith('/api/')) return r.continue()
   const action = u.pathname.split('/').pop()
   if (action === 'status') return r.fulfill({ json: { vision: true, cloud: false } })
@@ -125,7 +126,7 @@ await page.addInitScript(() => {
 const btn = (name) => page.getByRole('button', { name, exact: true }),
   click = async (name) => btn(name).click()
 try {
-  await page.goto('http://127.0.0.1:4811/', { waitUntil: 'domcontentloaded' })
+  await page.goto(site + '/', { waitUntil: 'domcontentloaded' })
   console.log('opened')
   await click('Settings')
   await page.getByLabel('Use Sarvam AI').check()

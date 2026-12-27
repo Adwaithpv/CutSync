@@ -2,6 +2,7 @@ const { chromium } = require('playwright-core'),
   fs = require('fs'),
   assert = require('node:assert/strict'),
   path = require('path')
+const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
 ;(async () => {
   // A deterministic test camera works even on Windows hosts where the fake
   // clock feed immediately disconnects. No access to a physical camera.
@@ -59,7 +60,7 @@ const { chromium } = require('playwright-core'),
     await p.screenshot({ path: 'test-results/' + key + '.png', fullPage: true })
   }
   try {
-    await p.goto('http://127.0.0.1:4811/')
+    await p.goto(site + '/')
     await button('Take a photo').waitFor()
     await expectLocked('Style', 'Preview', 'Barber plan')
     assert.equal(await p.locator('video, .compare, .planLines').count(), 0)

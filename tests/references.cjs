@@ -117,7 +117,7 @@ async function test() {
     await click('View Instagram Reel 2')
     assert.equal(await dlg.locator('a').getAttribute('href'), reel)
     await click('Close')
-    await click('Save cut')
+    await click('Save for the salon')
     await click('Save cut', dlg)
     await dlg.waitFor({ state: 'detached' })
     await p.reload()

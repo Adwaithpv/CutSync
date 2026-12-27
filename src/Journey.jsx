@@ -36,7 +36,9 @@ export const steps = [
   ['barber', 'Barber plan'],
 ]
 
-export function Header({ page, go, settings, saved, config, unlocked, busy, resume }) {
+export function Header({ page, go, settings, saved, config, unlocked, busy, resume, cut }) {
+  const atSalon = page === 'barber' && !!cut.visit
+  const stage = !cut.step ? 0 : cut.step < 4 ? 1 : 2
   const current = steps.findIndex(([id]) => id === page)
   return (
     <header className="navWrap flowHeader">
@@ -50,7 +52,7 @@ export function Header({ page, go, settings, saved, config, unlocked, busy, resu
           CutSync
         </button>
         {page !== 'saved' && (
-          <nav className="progressRail" aria-label="Haircut steps">
+          <nav className="progressRail" aria-label="Haircut steps" hidden={atSalon}>
             {steps.map(([id, label], i) => (
               <React.Fragment key={id}>
                 {i > 0 && <i className={i <= current ? 'traced' : ''} aria-hidden="true" />}
@@ -67,6 +69,22 @@ export function Header({ page, go, settings, saved, config, unlocked, busy, resu
               </React.Fragment>
             ))}
           </nav>
+        )}
+        {atSalon && (
+          <ol className="progressRail salonRail" aria-label="At the salon">
+            {['Show barber', 'Cut', 'Finish'].map((label, i) => (
+              <React.Fragment key={label}>
+                {i > 0 && <i className={i <= stage ? 'traced' : ''} aria-hidden="true" />}
+                <li
+                  className={i < stage ? 'complete' : ''}
+                  aria-current={i === stage ? 'step' : undefined}
+                >
+                  <span aria-hidden="true">{i < stage ? <Check /> : i + 1}</span>
+                  {label}
+                </li>
+              </React.Fragment>
+            ))}
+          </ol>
         )}
         <div className="barTools">
           <SoundSwitch />
@@ -185,7 +203,7 @@ function PhotoReview({ image, confirm, cancel, busy, error, camera, upload, capt
   )
 }
 
-export function PhotoStep({ source, accept, resume }) {
+export function PhotoStep({ source, accept, resume, waiting, arrive }) {
   const [image, setImage] = useState('')
   const [captured, setCaptured] = useState(false)
   const [error, setError] = useState('')
@@ -304,12 +322,29 @@ export function PhotoStep({ source, accept, resume }) {
         <section className="welcome">
           <div className="welcomeCopy dialogue">
             <span className="namePlate">Monty</span>
-            <Heading title={source ? 'Change your photo' : 'Take a seat'} />
+            <Heading title={source ? 'Change your photo' : waiting ? 'Welcome back' : 'Take a seat'} />
             <p className="lead">
               {source
                 ? 'Choose a new portrait to start a fresh cut, or keep the one you’re using.'
-                : 'Start with a front-facing photo. Monty will help you find a cut that suits your hair.'}
+                : waiting
+                  ? 'At the salon now? Open your cut and show your barber. You can also plan a new one.'
+                  : 'Choose your cut before you go. Then show your barber the plan at the salon.'}
             </p>
+            {!source && waiting && (
+              <button
+                className="visitTicket"
+                aria-label={'Open ' + waiting.title + ' at the salon'}
+                onClick={() => arrive(waiting)}
+                disabled={busy}
+              >
+                <img src={waiting.preview?.image || waiting.source} alt="" />
+                <span>
+                  <small>{waiting.visit ? 'Carry on at the salon' : 'I’m at the salon'}</small>
+                  <strong>{waiting.title}</strong>
+                </span>
+                <ArrowRight />
+              </button>
+            )}
             {source && (
               <button className="keepPhoto" onClick={resume} disabled={busy}>
                 <img src={source} alt="" />
@@ -318,7 +353,11 @@ export function PhotoStep({ source, accept, resume }) {
               </button>
             )}
             <div className="photoChoices">
-              <button className={source ? 'outline' : 'primary'} disabled={busy} onClick={shoot}>
+              <button
+                className={source || waiting ? 'outline' : 'primary'}
+                disabled={busy}
+                onClick={shoot}
+              >
                 <Camera />
                 Take a photo
               </button>
@@ -343,7 +382,7 @@ export function PhotoStep({ source, accept, resume }) {
                 onClick={() => accept(demo)}
                 disabled={busy}
               >
-                <img src={demo} alt="" />
+                <img src={asset('styles/small/model.webp')} alt="" />
                 Use sample photo <ArrowRight />
               </button>
             )}
@@ -387,7 +426,7 @@ function StyleTile({ style, selected, choose, fit, point }) {
       aria-pressed={selected}
     >
       <span>
-        <img src={style.src} alt="" draggable={false} />
+        <img src={style.small} alt="" draggable={false} />
         {selected && (
           <i>
             <Check />
@@ -454,7 +493,7 @@ export function StyleStep({
           <button className="bringIn" aria-label="Add a reference" onClick={upload}>
             <span className="miniPrints" aria-hidden="true">
               <i />
-              <img src={asset('styles/waves.png')} alt="" />
+              <img src={asset('styles/small/waves.webp')} alt="" />
               <ImagePlus />
             </span>
             <span>

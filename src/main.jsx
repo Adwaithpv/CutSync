@@ -31,6 +31,7 @@ import './journey.css'
 import './hair.css'
 import './scan.css'
 import { Salon } from './Salon'
+import { keepOffline, nextVisit } from './visit'
 import './salon.css'
 import './game.css'
 import { asset, hosted } from './runtime'
@@ -62,12 +63,12 @@ function Saved({ saved, go, open, remove }) {
         <div className="empty">
           <div className="stack">
             {[styles[2], styles[3], styles[0]].map((s) => (
-              <img key={s.id} src={s.src} alt="" />
+              <img key={s.id} src={s.small} alt="" />
             ))}
           </div>
           <h2>Keep the cuts you like</h2>
           <p>
-            Save a look from the studio to bring its photos and haircut plan back to your next visit.
+            Choose a cut at home and save it. At the salon, open it here and show your barber the plan.
           </p>
           <button className="primary" onClick={() => go('photo')}>
             Open studio <ArrowRight />
@@ -133,7 +134,8 @@ function SaveDialog({ cut, save, close }) {
         <div>
           <h3>{cut.style.name}</h3>
           <p className="muted">
-            Your photos, plan and progress will be saved in this browser on this device.
+            Your photos, plan and progress will be saved in this browser on this device. Use the phone
+            you’ll take to the salon.
           </p>
         </div>
       </div>
@@ -263,6 +265,7 @@ function App() {
     if (page !== p && historyMode) history[historyMode]({ cutSync: locationId.current, page: p }, '')
     setPage(p)
     window.scrollTo(0, 0)
+    document.querySelector('.screenScroll')?.scrollTo(0, 0)
   }
   function go(p) {
     if (busy) return notify('Finish fitting the preview first.')
@@ -470,9 +473,14 @@ function App() {
       saved: Date.now(),
     }
     await vault('put', item)
+    navigator.storage?.persist?.().catch(() => {})
     setSaved((list) => [item, ...list.filter((r) => r.id !== item.id)])
     setCut(item)
-    notify('Saved in this browser.')
+    notify(
+      item.step === 4
+        ? 'Saved in this browser.'
+        : 'Saved. Open CutSync on this device when you’re in the chair.',
+    )
   }
   function open(item, p) {
     const hair = item.hair || hairProfile(item.source === demo ? demoHair : null)
@@ -489,6 +497,31 @@ function App() {
       )
     navigate(p)
   }
+  /** In the chair. From here on every step is stored, because phones lock and
+   * browsers drop pages that wait in the background. */
+  async function arrive(item) {
+    const next = {
+      ...item,
+      id: item.id || crypto.randomUUID(),
+      title: item.title || item.style.name,
+      visit: item.visit || Date.now(),
+      step: item.step || 0,
+    }
+    if (item === cut) {
+      setCut(next)
+      window.scrollTo(0, 0)
+      document.querySelector('.screenScroll')?.scrollTo(0, 0)
+    } else open(next, 'barber')
+    navigator.storage?.persist?.().catch(() => {})
+    if (!item.visit) notify('Your progress is saved on this device. You can lock the phone.')
+  }
+  useEffect(() => {
+    if (!cut.visit || !cut.id || page !== 'barber') return
+    const item = { ...cut, person, saved: Date.now() }
+    vault('put', item)
+      .then(() => setSaved((list) => [item, ...list.filter((r) => r.id !== item.id)]))
+      .catch((e) => notify(e.message))
+  }, [cut, person, page])
   async function remove() {
     try {
       await vault('delete', victim.id)
@@ -514,14 +547,20 @@ function App() {
   )
   return (
     <>
-      <Header {...{ page, go, settings, saved, config, unlocked, busy, resume }} />
+      <Header {...{ page, go, settings, saved, config, unlocked, busy, resume, cut }} />
       <Salon
         {...{ page, notify, cut, busy, pendingStyle }}
         saved={saved.length}
         onAlbum={() => go('saved')}
       >
         {page === 'photo' && (
-          <PhotoStep source={cut.source} accept={acceptPhoto} resume={() => go('style')} />
+          <PhotoStep
+            source={cut.source}
+            accept={acceptPhoto}
+            resume={() => go('style')}
+            waiting={nextVisit(saved)}
+            arrive={arrive}
+          />
         )}
         {page === 'style' && (
           <StyleStep
@@ -565,6 +604,7 @@ function App() {
         {page === 'barber' && (
           <Barber
             {...{ cut, update, config, notify, person, setPerson, settings, connect }}
+            arrive={() => arrive(cut)}
             onBack={() => go('preview')}
             onSave={() => setModal('save')}
             onExtra={setModal}
@@ -719,4 +759,5 @@ function App() {
     </>
   )
 }
+keepOffline()
 createRoot(document.getElementById('root')).render(<App />)

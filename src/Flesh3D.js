@@ -75,7 +75,7 @@ export function showFade(mat, { fade, origin, eye }) {
 
 /** Iris, sclera and wetness, painted once and shared by all four eyes. */
 export function eyeMaterial() {
-  const n = 512,
+  const n = 320,
     data = new Uint8Array(n * n * 4)
   let seed = 9
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296

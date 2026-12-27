@@ -131,6 +131,8 @@ export const styles = [
   length,
   detail,
   src: asset('styles/' + id + '.png'),
+  // The same portrait at a tenth of the size, for walls and buttons.
+  small: asset('styles/small/' + id + '.webp'),
 }))
 
 export const customStyle = {
@@ -256,7 +258,7 @@ export function resize(im, max, fmt = 'image/png') {
 }
 export function vault(op, value) {
   return new Promise((resolve, reject) => {
-      const db = indexedDB.open(hosted ? 'cutsync-pages-v1' : 'cutsync-v1', 1)
+    const db = indexedDB.open(hosted ? 'cutsync-pages-v1' : 'cutsync-v1', 1)
     db.onupgradeneeded = () => db.result.createObjectStore('looks', { keyPath: 'id' })
     db.onerror = () => reject(Error('This browser is blocking local storage.'))
     db.onsuccess = () => {

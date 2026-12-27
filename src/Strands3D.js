@@ -42,14 +42,14 @@ const fragmentShader = `
     float s1 = pow(sqrt(max(0., 1. - th1 * th1)), 130.);
     float s2 = pow(sqrt(max(0., 1. - th2 * th2)), 22.);
     float through = pow(max(0., dot(-V, L)), 5.) * back;
-    return color * (tint * diff * 1.05 + body * (vec3(.085) * s1 + sheen * s2 * .17) + sheen * through * 1.1);
+    return color * (tint * diff * 1.05 + body * (vec3(.02, .0165, .013) * s1 + sheen * s2 * .07) + sheen * through * .3);
   }
   void main() {
     vec3 T = normalize(vT), V = normalize(-vP), N = normalize(vN);
     float depth = vF.z;
     float tone = vF.w;
     vec3 tint = base * tone;
-    tint = mix(tint, sheen * tone, .16 * smoothstep(.55, 1., vF.y) * depth);
+    tint = mix(tint, sheen * tone, .07 * smoothstep(.55, 1., vF.y) * depth);
     float open = mix(.13, 1., depth * depth);
     vec3 light = mix(ground, sky, N.y * .5 + .5) * tint * 1.25;
     light += fibreLight(T, V, N, keyDir, keyColor, tint, .5 * depth);

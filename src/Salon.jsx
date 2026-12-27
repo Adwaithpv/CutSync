@@ -187,6 +187,32 @@ const chatter = [
   'Good hair is half patience, half chai.',
 ]
 
+// Fetch the shop at once, next to the first page instead of after it.
+const shopReady = import('./shop/Shop3D')
+shopReady.catch(() => {})
+
+/** The shutter rolls up when the shop is ready. The controls never wait for it. */
+function Shutter({ open, part }) {
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const id = setTimeout(() => setGone(true), 1100)
+    return () => clearTimeout(id)
+  }, [open])
+  if (gone) return null
+  return (
+    <div className={'shutter' + (open ? ' up' : '')} aria-hidden="true">
+      <div className="shutterSign">
+        <img src={asset('pole.svg')} alt="" />
+        <strong>Monty’s is opening</strong>
+        <i>
+          <b style={{ transform: `scaleX(${Math.max(0.06, part)})` }} />
+        </i>
+      </div>
+    </div>
+  )
+}
+
 /** The shop, with the current step of the visit playing inside it. */
 export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, onAlbum }) {
   const root = useRef(null)
@@ -194,6 +220,7 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
   const shop = useRef(null)
   const scroller = useRef(null)
   const [renderer, setRenderer] = useState('loading')
+  const [part, setPart] = useState(0)
   const [reports, setReports] = useState({})
   const [pointed, setPointed] = useState(null)
   const [line, setLine] = useState(-1)
@@ -235,6 +262,7 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
     selected: cut.preview && cut.style?.id,
     field: told.field,
     step: page === 'barber' ? cut.step || 0 : 0,
+    visit: page === 'barber' && !!cut.visit,
     talking: line >= 0,
     markers: [...markers, ...(busy ? [] : ['monty'])],
   }
@@ -256,7 +284,7 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
 
   useEffect(() => {
     let disposed = false
-    import('./shop/Shop3D')
+    shopReady
       .then(({ mountShop }) =>
         disposed
           ? null
@@ -265,6 +293,7 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
               onLost: () => setRenderer('fallback'),
               onPick: (prop) => act.current(prop),
               onHover: setPointed,
+              onProgress: setPart,
             }),
       )
       .then((made) => {
@@ -272,7 +301,7 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
         if (disposed) return made.dispose()
         shop.current = made
         made.set(latest.current)
-        made.start()
+        return made.start()
       })
       .catch((err) => {
         console.warn('3D salon unavailable', err)
@@ -322,9 +351,6 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
               alt="Monty’s Hair Saloon, 1994"
               src={asset('salon/panorama.webp')}
             />
-            {renderer === 'loading' && (
-              <img className="shopPoster" src={asset('salon/cast.webp')} alt="" />
-            )}
             {renderer === 'fallback' && <RenderedLoop />}
             <canvas
               className="shopCast"
@@ -338,6 +364,7 @@ export function Salon({ children, page, notify, cut, busy, pendingStyle, saved, 
               }
             />
           </div>
+          <Shutter open={renderer !== 'loading'} part={part} />
           <div className="tvSet" data-anchor="tv" hidden={page !== 'photo' || !!told.reviewing}>
             <CricketTV />
           </div>

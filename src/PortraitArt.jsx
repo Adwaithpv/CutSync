@@ -105,12 +105,12 @@ export function PortraitArt({ source }) {
         </g>
       </svg>
       <div className="photoPaper behindPrint" aria-hidden="true">
-        <img src={asset('styles/curtains.png')} alt="" />
+        <img src={asset('styles/small/curtains.webp')} alt="" />
       </div>
       <div className="photoPaper keyPrint">
         <div className="portraitWindow">
           <img
-            src={source || asset('styles/model.png')}
+            src={source || asset('styles/small/model.webp')}
             alt={
               source
                 ? 'Current portrait'

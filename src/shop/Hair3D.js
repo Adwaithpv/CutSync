@@ -106,7 +106,7 @@ export function makeHair(points, face, { centre, eye, origin, color, sheen, copi
     for (let c = 0; c < (s < combed ? copies : 1); c++) {
       const a = c ? off(0.0034) : [0, 0, 0],
         b = c ? off(rand() < 0.055 ? 0.013 : 0.005) : [0, 0, 0],
-        tone = 0.78 + 0.44 * rand()
+        tone = 0.88 + 0.24 * rand()
       for (let j = 0; j < n; j++) {
         const i = s * n + j
         for (const side of [-1, 1]) {

@@ -7,6 +7,7 @@
     "build": "vite build",
     "build:pages": "vite build --mode pages --base ./ --outDir dist-pages && node server/pages.mjs",
     "test:pages": "node tests/pages.mjs",
+    "test:offline": "node tests/offline.mjs",
     "start": "node server/index.mjs",
     "dev": "node server/index.mjs --dev",
     "test": "node --test src/arms.test.js src/scan.test.js src/hair.test.js src/plan.test.js server/sarvam.test.mjs server/social.test.mjs src/social.test.js",

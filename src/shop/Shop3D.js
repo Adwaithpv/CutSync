@@ -6,6 +6,11 @@ import { styles } from '../data'
 import { BOARD, CHAIR, MIRROR, makeRoom } from './Room3D'
 import { makeClippings, surroundings } from './surroundings'
 
+// Seconds until the customer sits, and until the cape is on.
+const IDLE = 20000
+const SIT = 2.35,
+  ARRIVE = 3.2
+const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b)
 const { sin, cos, tan, PI, min, max, abs, round, exp } = Math
 const FOV = 30
 const LENS = 2 * tan((FOV * PI) / 360)
@@ -22,6 +27,7 @@ const shots = {
   mirrorTall: { at: [MIRROR.x, MIRROR.y, MIRROR.z], size: [1.24, 1.2], peek: [-0.05, -0.05] },
   style: { at: [1.2, BOARD.y + 0.08, BOARD.near[1]], size: [4.2, 1.74], peek: [-0.5, -0.5] },
   styleTall: { at: [CHAIR.x, 1.47, 0], size: [0.72, 0.62], yaw: 0.16, pitch: 0.02 },
+  arrive: { at: [CHAIR.x + 0.12, 1.5, 0], size: [1.5, 1.05], yaw: 0.1, pitch: 0.03 },
   cut: { at: [0.1, 1.5, 0], size: [1.5, 0.86], yaw: 0.2, pitch: 0.03 },
   preview: { at: [MIRROR.x, MIRROR.y, MIRROR.z], size: [1.78, 1.28], peek: [-0.34, -0.12] },
   barber: { at: [CHAIR.x, 1.435, 0], size: [0.72, 0.62], yaw: 0.0, pitch: 0.03 },
@@ -35,7 +41,7 @@ const checks = [0, 1.2, 0.1, -2.6, 0]
 
 const columns = (n) => (n <= 3 ? max(2, n) : n === 4 ? 2 : n <= 6 ? 3 : 4)
 
-export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
+export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onProgress }) {
   const wide = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 21/20)')
   const small = window.matchMedia('(max-width: 700px)').matches
   // Leave at once without WebGL 2, before downloading the rigs.
@@ -45,11 +51,14 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
     powerPreference: 'high-performance',
   })
   if (!context) throw new Error('WebGL 2 unavailable')
+  let done = 0
+  const count = (part) => part.then((made) => (onProgress?.(++done / 5), made))
   const [cast, sky, room] = await Promise.all([
-    loadCast({ small }),
-    surroundings(),
-    makeRoom({ styles }),
+    count(loadCast({ small })),
+    count(surroundings()),
+    count(makeRoom({ styles })),
   ])
+  onProgress?.(0.75)
   const renderer = new T.WebGLRenderer({ canvas, context })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -132,7 +141,9 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
   let first = true
   let turn = 0,
     spin = 0, // added by dragging
-    entry = 0, // a full turn when somebody sits down
+    entry = 0, // seconds since somebody came in, until they sit
+    reveal = 0, // seconds since the cape came off
+    rest = 0, // when the shop was last used
     grow = 1,
     pace = 1,
     work = 0,
@@ -171,6 +182,7 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
   function shotFor() {
     const { page, busy, reviewing, field, step } = state
     if (busy) return shots.cut
+    if (entry && tall) return shots.arrive
     if (page === 'photo')
       return reviewing ? (tall ? shots.mirrorTall : shots.mirror) : tall ? shots.photoTall : shots.photo
     if (page === 'style') return tall ? shots.styleTall : shots.style
@@ -329,21 +341,45 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
     }
   }
 
+  // In from the door, round to the front of the chair, and down.
+  function path(s) {
+    const from = tall ? [0.95, 0.75] : [1.05, 1.5]
+    const go = smooth(0, 1.35, s),
+      sit = smooth(1.75, SIT, s)
+    const x = from[0] + (pivot.x - from[0]) * go,
+      z = from[1] + (0.5 - from[1]) * smooth(0, 1.2, s)
+    const heading = -PI + Math.atan2(from[0] - pivot.x, from[1] - 0.5)
+    return {
+      x,
+      y: 0.3 * (1 - sit) + 0.014 * abs(sin(s * 7.5)) * (1 - smooth(1.2, 1.5, s)),
+      z: z + (pivot.z - z) * sit,
+      yaw: heading * (1 - smooth(1.05, 1.75, s)),
+    }
+  }
+
   function advance(dt) {
     t += dt
     const { page, busy } = state
-    // Somebody sits down: the chair swings round once.
+    // Somebody comes in with a new photo, sits down and gets the cape.
     if (seated !== state.seated) {
-      if (seated !== null && state.seated && playing) entry = 1
+      entry = seated !== null && state.seated && playing && page === 'style' ? 0.001 : 0
       seated = state.seated
     }
-    entry = max(0, entry - dt / 1.5)
-    const ease = entry * entry * (3 - 2 * entry)
+    if (entry) entry += dt
+    if (entry > ARRIVE || page !== 'style' || busy) entry = 0
+    const walk = entry ? path(entry) : null
+    // The finished cut: a look in the mirror, a turn to the room, no cape.
+    const finished = page === 'barber' && state.step === 4
+    if (!finished) reveal = 0
+    else reveal = playing ? reveal + dt : 9
+    const about = finished ? 2.78 * (1 - smooth(1.1, 2.5, reveal)) : 0
     if (!dragging) spin = damp(spin, 0, dragged ? 0.25 : 3, dt)
     turn = damp(turn, turnFor(), 4, dt)
-    const angle = turn + spin - ease * PI * 2
+    // Then show both sides, slowly.
+    const sway = finished ? 0.55 * sin((reveal - 2.5) * 0.6) * smooth(2.5, 4, reveal) : 0
+    const angle = turn + spin + about * smooth(0, 0.6, reveal) + sway
     const cutting = busy || (page === 'barber' && state.step > 0 && state.step < 4 && !state.field)
-    work = damp(work, cutting && !entry ? 1 : 0, 4.5, dt)
+    work = damp(work, cutting ? 1 : 0, 4.5, dt)
     const near =
       page === 'style' ? 0.8 : page === 'preview' ? 1 : page === 'barber' ? (state.step ? 0 : 1) : 0.35
     step = damp(step, cutting ? 0 : near, 4, dt)
@@ -353,8 +389,18 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
       grow = min(1, grow + dt / pace)
       cast.hair.progress(grow)
     }
-    cast.guest.visible = chair.userData.legs.visible = !!state.seated && entry < 0.72
-    cast.update(t, pivot, { work, turn: angle, step, talk, face: 0.28 * (1 - work) })
+    cast.guest.visible = !!state.seated
+    chair.userData.legs.visible = !!state.seated && (!entry || entry > SIT)
+    cast.update(t, pivot, {
+      work,
+      turn: angle,
+      step,
+      talk,
+      face: 0.28 * (1 - work),
+      walk,
+      cape: entry ? smooth(SIT + 0.15, ARRIVE, entry) : 1 - smooth(1.3, 1.9, reveal),
+      glad: finished ? smooth(1.9, 2.8, reveal) : 0,
+    })
     chair.rotation.y = angle
     clippings(t, pivot, work > 0.8)
     room.tripod.visible = page === 'photo'
@@ -393,6 +439,7 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
   function settle() {
     first = true
     entry = 0
+    reveal = 9
     grow = 1
     cast.hair.progress(1)
     draw(8)
@@ -410,6 +457,8 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
     const gap = time - last
     // A dialog covers the shop, except for the plan next to the customer.
     const covered = document.querySelector('dialog[open]:not(.aside)')
+    // A phone lies on the counter for most of a real haircut.
+    if (state.visit && !entry && time - rest > IDLE) return
     if (gap < (covered ? 160 : quality < 0.4 ? 90 : 1000 / 34)) return
     draw(min(gap * 0.001, 0.09))
     last = time
@@ -423,7 +472,11 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
     }
     slow = quick = 0
   }
+  function wake() {
+    rest = performance.now()
+  }
   function sync() {
+    wake()
     cancelAnimationFrame(id)
     last = performance.now()
     if (playing && visible && !document.hidden && !dead) id = requestAnimationFrame(tick)
@@ -552,6 +605,9 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
     sync()
   }
   const listeners = [
+    [document, 'pointerdown', wake, true],
+    [document, 'pointermove', wake, true],
+    [document, 'keydown', wake, true],
     [canvas, 'webglcontextlost', lost],
     [canvas, 'webglcontextrestored', restored],
     [stage, 'pointermove', move],
@@ -566,7 +622,14 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
   for (const [target, name, fn, capture] of listeners) target.addEventListener(name, fn, capture)
 
   return {
-    start() {
+    async start() {
+      measure()
+      advance(0)
+      aimCamera(0)
+      // Hidden parts are needed later, so prepare them too.
+      await lighting.prepare(scene)
+      if (dead) return
+      onProgress?.(1)
       resize()
       onReady()
       sync()
@@ -575,6 +638,7 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover }) {
     set(next) {
       const before = state
       state = next
+      wake()
       if (before.page !== next.page || before.field !== next.field || before.step !== next.step) {
         dragged = false
         point(null)

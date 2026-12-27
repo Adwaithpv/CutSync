@@ -95,6 +95,13 @@ export function makeSalonLight(renderer, camera) {
   quad.frustumCulled = false
   const flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   return {
+    /** Build the shaders side by side, without holding up the page. */
+    async prepare(scene) {
+      renderer.setRenderTarget(target)
+      const ready = renderer.compileAsync(scene, camera)
+      renderer.setRenderTarget(null)
+      await Promise.all([ready, renderer.compileAsync(quad, flat)])
+    },
     render(scene) {
       const { width, height } = renderer.domElement
       target.setSize(width, height)

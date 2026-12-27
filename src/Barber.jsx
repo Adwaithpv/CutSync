@@ -17,6 +17,7 @@ import {
   Expand,
   ChevronRight,
   Pencil,
+  Armchair,
 } from 'lucide-react'
 import { fields, langs, nativeLangs, readFile, request } from './data'
 import { localLines, localChecks, localConsult, detectConflict } from './plan'
@@ -28,6 +29,7 @@ import { Heading, CutMap } from './Monty'
 import { ReferenceStrip } from './References'
 import { useStage } from './shop/stage'
 import { play } from './shop/sound'
+import { handover, useScreenOn } from './visit'
 import './handoff.css'
 
 const labels = ['Top', 'Sides', 'Skin fade', 'Fringe', 'Neckline']
@@ -345,6 +347,7 @@ function Talk({ cut, language, customer, cfg, close, apply, notify, settings, ma
 }
 export default function Barber({
   cut,
+  arrive,
   update,
   onBack,
   onSave,
@@ -369,6 +372,8 @@ export default function Barber({
     [pending, setPending] = useState(false),
     [extra, setExtra] = useState(null),
     [error, setError] = useState('')
+  const visit = !!cut.visit
+  useScreenOn(visit && cut.step !== 4)
   const { plan, step } = cut,
     language = person.barber
   const editedLook =
@@ -501,7 +506,7 @@ export default function Barber({
   }, [step])
 
   return (
-    <main className="barber handoff" data-step={step}>
+    <main className="barber handoff" data-step={step} data-visit={visit}>
       <svg className="leaders" aria-hidden="true">
         {options.map((k) => (
           <g key={k} className={pointed === k ? 'on' : ''}>
@@ -600,7 +605,15 @@ export default function Barber({
         <section className="sheet dialogue">
           <span className="namePlate">Monty</span>
           <Heading
-            title={checking ? 'Check your cut' : step === 4 ? 'Finished cut' : 'Show your barber'}
+            title={
+              checking
+                ? 'Check your cut'
+                : step === 4
+                  ? 'Finished cut'
+                  : visit
+                    ? 'Show your barber'
+                    : 'Your barber plan'
+            }
           >
             <div className="group tools">
               <button
@@ -620,7 +633,7 @@ export default function Barber({
               >
                 <Printer />
               </button>
-              {step !== 4 && (
+              {step !== 4 && !visit && cut.id && (
                 <button
                   className="outline small savePlan"
                   onClick={onSave}
@@ -638,6 +651,22 @@ export default function Barber({
             <Languages aria-hidden="true" />
             {choose('barber')}
           </div>
+          {step === 0 && (
+            <p className="handover">
+              {visit ? (
+                <>
+                  <strong lang={handover[language] ? language : english}>
+                    {handover[language] || handover[english]}
+                  </strong>
+                  {language !== person.customer && handover[person.customer] && (
+                    <span lang={person.customer}>{handover[person.customer]}</span>
+                  )}
+                </>
+              ) : (
+                'Check each line now, while you have time. At the salon, your barber can read it or hear it in their language.'
+              )}
+            </p>
+          )}
           {pending && (
             <p className="translationMessage" role="status">
               Translating…
@@ -756,18 +785,34 @@ export default function Barber({
           </div>
           {step === 0 && (
             <div className="btns consultBtns">
-              <button className="outline fill" onClick={() => setModal('talk')}>
-                <MessageCircle />
-                Discuss a change
-              </button>
-              <button
-                className="primary fill"
-                ref={approval}
-                disabled={pending}
-                onClick={() => setModal('confirm')}
-              >
-                Agree on cut <CheckCheck />
-              </button>
+              {visit ? (
+                <>
+                  <button className="outline fill" onClick={() => setModal('talk')}>
+                    <MessageCircle />
+                    Discuss a change
+                  </button>
+                  <button
+                    className="primary fill"
+                    ref={approval}
+                    disabled={pending}
+                    onClick={() => setModal('confirm')}
+                  >
+                    Agree on cut <CheckCheck />
+                  </button>
+                </>
+              ) : (
+                <>
+                  {!cut.id && (
+                    <button className="primary fill" onClick={onSave}>
+                      Save for the salon <Bookmark />
+                    </button>
+                  )}
+                  <button className={(cut.id ? 'primary' : 'outline') + ' fill'} onClick={arrive}>
+                    <Armchair />
+                    I’m at the salon
+                  </button>
+                </>
+              )}
             </div>
           )}
         </section>

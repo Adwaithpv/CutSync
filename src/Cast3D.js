@@ -5,6 +5,7 @@ import { makeArms } from './BarberArms3D'
 import { fabric, swatch } from './Fabric3D'
 import { eyeMaterial, fleshMaterial, makeEye, showFade } from './Flesh3D'
 import { hairVolume, makeStrands } from './Strands3D'
+import { makeShirt } from './shop/body'
 import { makeHair } from './shop/Hair3D'
 import { asset } from './runtime'
 
@@ -98,13 +99,13 @@ function dressHead({ root, part, info }, colours, eyes, small, changes) {
     head,
     hair,
     neck: part('neck'),
-    express(t, offset, beat) {
+    express(t, offset, beat, glad = 0) {
       const phase = ((t + offset) % beat) - 1.56
       const blink = 1 - T.MathUtils.smoothstep(Math.abs(phase), 0.019, phase < 0 ? 0.092 : 0.157)
       morph('blinkRight', blink)
       morph('blinkLeft', blink)
-      morph('smile', 0.22 + 0.2 * sin(t * 1.34 + offset) + 0.08 * sin(t * 3.4))
-      morph('brows', 0.75 * Math.max(0, sin(t * 1.46 + offset)) ** 5)
+      morph('smile', 0.55 * glad + 0.22 + 0.2 * sin(t * 1.34 + offset) + 0.08 * sin(t * 3.4))
+      morph('brows', 0.35 * glad + 0.75 * Math.max(0, sin(t * 1.46 + offset)) ** 5)
     },
     gaze(yaw, pitch) {
       balls.forEach((b, i) => b.rotation.set(-pitch, yaw + (i ? -0.025 : 0.025), 0, 'YXZ'))
@@ -115,8 +116,8 @@ function dressHead({ root, part, info }, colours, eyes, small, changes) {
 export async function loadCast({ small = false } = {}) {
   const [barber, guest] = await Promise.all([load('monty'), load('customer')])
   const eyes = eyeMaterial()
-  const monty = dressHead(barber, { color: 0x120f0e, sheen: 0x58483e }, eyes, small)
-  const client = dressHead(guest, { color: 0x120e0c, sheen: 0x57443a }, eyes, small, true)
+  const monty = dressHead(barber, { color: 0x120f0e, sheen: 0x4a382c }, eyes, small)
+  const client = dressHead(guest, { color: 0x0f0b09, sheen: 0x46342a }, eyes, small, true)
 
   const cotton = fabric('cotton')
   const [skinMap, skinRelief] = swatch('skin')
@@ -152,9 +153,14 @@ export async function loadCast({ small = false } = {}) {
   addHardware(barber)
 
   shoes(barber.root)
+  const shirt = makeShirt(barber.info.tone)
+  guest.root.add(shirt)
+  const wraps = ['cape', 'band', 'strip'].map((k) => guest.part(k))
+  const capeTop = 1.27
   const target = new T.Vector3(),
     pivot = new T.Vector3(...guest.info.pivot)
   const headHome = client.head.position.clone()
+  const swell = new T.Vector3()
   const waist = new T.Vector3(-0.355, 0, -0.252)
   const lean = new T.Vector3()
   const up = new T.Vector3(0, 1, 0)
@@ -165,13 +171,20 @@ export async function loadCast({ small = false } = {}) {
     /** place: where the head pivot of the customer sits in the room.
      * pose.work: 1 while cutting, 0 with the tools held low. pose.turn: the
      * chair. pose.step: how far Monty has stepped back, pose.face: his body
-     * turned towards the room. pose.talk: he is speaking. */
-    update(t, place, { work = 1, turn = 0, step = 0, face = 0, talk = 0 } = {}) {
+     * turned towards the room. pose.talk: he is speaking. pose.walk: where
+     * the customer stands and faces on the way to the chair. pose.cape: 1
+     * when it hangs, 0 when it is off. pose.glad: how pleased they look. */
+    update(
+      t,
+      place,
+      { work = 1, turn = 0, step = 0, face = 0, talk = 0, walk, cape = 1, glad = 0 } = {},
+    ) {
       const nod = sin(t * 1.65),
         look = 0.5 + 0.5 * sin(t * 0.84)
       // Breathing lifts the cape a little. The head turns on the neck.
-      guest.root.position.set(place.x, 0, place.z)
-      guest.root.rotation.y = turn - 0.044 + 0.043 * cos(0.8 * t)
+      if (walk) guest.root.position.set(walk.x, walk.y, walk.z)
+      else guest.root.position.set(place.x, 0, place.z)
+      guest.root.rotation.y = (walk ? walk.yaw : turn) - 0.044 + 0.043 * cos(0.8 * t)
       client.neck.rotation.set(0.014 * nod, -0.05 * look + 0.02, -0.018 + 0.014 * sin(t * 1.07), 'YXZ')
       client.head.rotation.set(
         -0.045 + 0.025 * nod,
@@ -181,7 +194,18 @@ export async function loadCast({ small = false } = {}) {
       )
       client.head.position.copy(headHome)
       const breath = 0.5 + 0.5 * sin(1.57 * t)
-      guest.part('cape').scale.set(1 + 0.004 * breath, 1 + 0.0015 * breath, 1 + 0.007 * breath)
+      // The cape is thrown on from the neck and whisked off the same way.
+      const wide = 0.25 + 0.75 * cape,
+        drop = 0.12 + 0.88 * cape * cape
+      shirt.visible = cape < 0.97
+      for (const w of wraps) {
+        w.visible = cape > 0.03
+        w.scale.set(wide, drop, wide)
+        w.position.y = capeTop * (1 - drop) + 0.16 * sin(PI * cape)
+      }
+      guest
+        .part('cape')
+        .scale.multiply(swell.set(1 + 0.004 * breath, 1 + 0.0015 * breath, 1 + 0.007 * breath))
 
       const action = (0.5 + 0.5 * cos((2 * PI * t) / 6.6 - 0.44)) * work
       const shift = 0.016 * action - 0.007
@@ -211,7 +235,7 @@ export async function loadCast({ small = false } = {}) {
       const second = Math.tanh(5 * sin(t * 1.04 + 1.7))
       client.gaze(0.04 + 0.09 * second, 0.015 + 0.03 * second)
       monty.express(t, 0, 4.21)
-      client.express(t, 1, 5.12)
+      client.express(t, 1, 5.12, glad)
     },
   }
 }

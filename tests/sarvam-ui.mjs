@@ -147,6 +147,7 @@ try {
   await click('Create barber plan')
   await click('Listen')
   await page.waitForFunction(() => window.playbacks > 0)
+  await click('I’m at the salon')
   await click('Discuss a change')
   await click('Speak')
   const stop = page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true })

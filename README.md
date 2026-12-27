@@ -20,9 +20,10 @@ The Pages workflow tests and builds pushes to `main` and deploys only `dist-page
 npm ci
 npm run build:pages
 npm run test:pages
+npm run test:offline
 ```
 
-The last command serves the build temporarily under a subdirectory and tests it with the bundled portraits. To check the published CutSync site, run `npm run test:pages -- --live`.
+`test:pages` serves the build temporarily under a subdirectory and tests it with the bundled portraits. `test:offline` plans a cut, stops the server and finishes the haircut without it. To check the published CutSync site, run `npm run test:pages -- --live`.
 
 ## Launch on Windows
 
@@ -41,14 +42,24 @@ npm start
 
 Use `npm run dev` for hot reload during development. For manual installs without uv, the setup script looks for CPython 3.12. The studio uses loopback port 4811 and the worker uses 4812. For a different pair, set PORT and VISION_PORT in a local .env and run npm start. The launcher and browser tests use the default port. The app is designed for a single local user. The mobile layout does not make a laptop's loopback address accessible to a phone.
 
+## At home and at the salon
+
+Choose the cut at home, when you have time. The barber's part starts when you sit in the chair.
+
+- **At home.** Take a photo, pick a style, check the preview and read through the plan. Select **Save for the salon**. The cut stays in this browser on this device, so use the phone you will take with you.
+- **At the salon.** Open CutSync on the same phone and tap your cut on the first screen, or select **I’m at the salon** in the plan. Pass the phone to your barber. The plan appears large in their language, with **Discuss a change** and **Agree on cut** under the thumb.
+- **During the cut.** Progress is saved at every step. If the phone locks or the browser reloads the page, one tap brings you back to the same step. The screen stays on for ten minutes after each touch where the browser allows it.
+- **Poor signal.** The website keeps itself on the phone after the first visit, so a saved plan opens without a connection. Sarvam translation and voices need the internet, and the built-in English, Hindi, Kannada and Tamil plans do not. A first personal try-on also needs a connection.
+
 ## Inside Monty’s Hair Saloon
 
 CutSync opens inside a neighbourhood barbershop in 1994. The whole visit happens inside the shop, like a scene in a game. Monty talks to you from the box at the bottom, and the camera moves to wherever the next step takes place.
 
-- **Photo.** The chair is empty. Take a photo with the stand camera or upload one, check it in the mirror, and a customer sits down.
+- **Photo.** The chair is empty. Take a photo with the stand camera or upload one, check it in the mirror, and the customer walks in, sits down and gets the cape.
 - **Style.** The cuts hang as framed pictures on the board. Point at one and the customer in the chair wears it. **Your hair today** sets the hair they start with.
 - **Preview.** Monty cuts, the chair turns to the mirror, and your before and after appears in the glass.
 - **Barber plan.** Top, sides, skin fade, fringe and neckline are pinned to the customer's head. Point at a line to turn the chair to it. Select it to change it, and the hair in the chair changes too.
+- **Finished cut.** The customer looks in the mirror, the cape comes off and the chair turns to show both sides.
 - Drag the customer to spin the chair. The camera, radio, TV, saved-cuts album and bell in the shop can be clicked. Every one of these also has an ordinary button, so the app works with a keyboard and a screen reader.
 - On phones, the shop stays at the top and the controls sit in a sheet below it.
 - The bell button at the top turns the short shop sounds off or on.
@@ -66,7 +77,7 @@ The figures are in `public/salon/cast`. [The studio notes](studio/README.md) exp
 1. **Photo.** Select **Take a photo** for a mirrored camera with a framing guide or **Upload photo** for a JPG, PNG or WebP up to 24 MB. You can also drop or paste an image here. Keep your whole head in frame. Choose **Scan my hair** to add a side view and a top view, or **Enter manually** to continue with just your front photo. **Use sample photo** lets you explore without a camera or a personal photo.
 2. **Style.** Review **Your hair today**. You can edit all four details here or scan again. **For you** shows cuts that pass those checks. Use **Find my style** for a personal pick or **Add a reference** for a Pin, Instagram Reel, screenshot or video.
 3. **Preview.** Drag the divider or tap **Before** and **After**. Tap **Compare** to return to the split view. The sliders button lets you adjust size, position and colour matching. **Face protection** reports the checked pixel count. Download the preview as a PNG, choose **Change style** to try another, or select **Create barber plan** when you like it.
-4. **Barber plan.** Set the customer and barber languages. Have Monty explain the cut or tap any instruction to edit it. Review suggested settings from a custom reference together. **Angle** adds a side or rear image. For a consultation, select **Discuss a change** and try “Neeche se zero kar dete hain”. A warning flags the conflict with a no-skin-fade plan. Keep the plan or explicitly approve a change. Confirm measurements together.
+4. **Barber plan.** Set the customer and barber languages. Have Monty explain the cut or tap any instruction to edit it. Review suggested settings from a custom reference together. **Angle** adds a side or rear image. At the salon, select **I’m at the salon**. For a consultation, select **Discuss a change** and try “Neeche se zero kar dete hain”. A warning flags the conflict with a no-skin-fade plan. Keep the plan or explicitly approve a change. Confirm measurements together.
 5. In **Agree on cut**, confirm separately for both people. Review sides, fringe and neckline in turn. Editing the plan restarts these checks. Add an optional **Final photo** and save the cut or print a bilingual card using **Print or save PDF**.
 
 Use the numbered steps to return to a previous screen without losing the current preview. Canceling a replacement photo leaves your last cut intact. Confirming a different portrait starts a new cut. Choosing a different style creates a new plan. Save any cut you want to keep before making these changes or refreshing the tab.

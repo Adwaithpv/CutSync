@@ -13,7 +13,13 @@ export const WALL = -1.5
 export const CHAIR = new T.Vector3(0.24, 0, 0.02)
 export const MIRROR = { x: 0.86, y: 1.7, z: WALL + 0.09, size: 1.08 }
 // The style board hangs from a ceiling rail and slides next to the mirror.
-export const BOARD = { w: 2.16, h: 1.36, y: 1.86, parked: [2.92, WALL + 0.07], near: [2.02, WALL + 0.38] }
+export const BOARD = {
+  w: 2.16,
+  h: 1.36,
+  y: 1.86,
+  parked: [2.92, WALL + 0.07],
+  near: [2.02, WALL + 0.38],
+}
 const LEFT = X(0),
   RIGHT = X(1890),
   FRONT = 5.2,
@@ -255,8 +261,8 @@ export async function makeRoom({ styles }) {
   ceiling.position.set((LEFT + RIGHT) / 2, TOP, (FRONT + WALL) / 2)
   root.add(floor, ceiling)
 
-  const bench = await load(asset('salon/bench.webp'))
-  const woodMap = paint(1024, 256, (c) => c.drawImage(bench.image, 1270, 372, 620, 140, 0, 0, 1024, 256))
+  const bench = await load(asset('salon/wood.webp'))
+  const woodMap = paint(1024, 256, (c) => c.drawImage(bench.image, 0, 0, 1024, 256))
   bench.dispose()
   const wood = new T.MeshStandardMaterial({ map: woodMap, roughness: 0.42, envMapIntensity: 0.7 })
   const darkWood = standard(0x4a2412, 0.5)
@@ -707,7 +713,7 @@ export async function makeRoom({ styles }) {
   const paper = new T.MeshBasicMaterial({ color: 0xe9dcc0 })
   const pictures = await Promise.all(
     styles.map(async (style) => {
-      const map = await load(style.src)
+      const map = await load(style.small)
       const group = new T.Group()
       const timber = standard(0x2a130a, 0.42)
       const g = builder()

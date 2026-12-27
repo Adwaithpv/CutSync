@@ -8,11 +8,21 @@ const app = express()
 app.use('/CutSync', express.static('dist-pages'))
 const server = app.listen(0, '127.0.0.1')
 await once(server, 'listening')
-const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] })
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--disable-background-networking', '--autoplay-policy=no-user-gesture-required'],
+})
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
 page.setDefaultTimeout(30000)
 const issues = []
 page.on('pageerror', (error) => issues.push(error.message))
+await page.addInitScript(() => {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = async function () {
+    await play.apply(this)
+    window.heard = this.src
+  }
+})
 const click = (name) => page.getByRole('button', { name, exact: true }).click()
 try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/CutSync/')
@@ -32,11 +42,22 @@ try {
     null,
     { polling: 500 },
   )
+  // So are the plan's lines in the barber's language.
+  await page.waitForFunction(
+    async () =>
+      (await (await caches.open('cutsync-shop-1')).keys()).filter((r) => /voices\/.+\.mp3$/.test(r.url))
+        .length >= 5,
+    null,
+    { polling: 500 },
+  )
   await page.waitForTimeout(1500)
   server.close()
   server.closeAllConnections()
   await page.reload()
   await page.locator('.visitTicket').click()
+  await click('Listen')
+  await page.waitForFunction(() => window.heard?.startsWith('blob:'))
+  await click('Stop')
   await click('Agree on cut')
   for (const box of await page.getByRole('checkbox').all()) await box.check()
   await click('Start checkpoints')

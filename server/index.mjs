@@ -16,7 +16,7 @@ const python =
   process.env.CUTSYNC_PYTHON ||
   path.resolve('.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
 const app = express()
-const actions = ['consult', 'transcribe', 'speak', 'recommend', 'translate', 'hair-opinion']
+const actions = ['consult', 'transcribe', 'speak', 'recommend', 'translate', 'interpret', 'hair-opinion']
 let engine,
   ended = false,
   issue = '',

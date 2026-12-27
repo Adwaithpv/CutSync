@@ -1,19 +1,23 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useQuietRadio } from './radioFocus'
 import { request } from './data'
+import { openClip, pieces, usePack } from './recorded'
 
 // Measure the returned speech in 20 ms windows. The media element remains the
 // playback clock, so waiting for audio, pausing and background tabs can't drift.
 const fps = 50
 let decoder
-async function prepareClip({ audio }) {
+function wavBytes(audio) {
+  if (!audio?.startsWith('data:audio/wav;base64,')) throw Error()
+  const data = atob(audio.slice(audio.indexOf(',') + 1))
+  const bytes = new Uint8Array(data.length)
+  for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i)
+  return bytes.buffer
+}
+async function prepareClip({ audio, blob }) {
   try {
-    if (!audio?.startsWith('data:audio/wav;base64,')) throw Error()
-    const data = atob(audio.slice(audio.indexOf(',') + 1))
-    const bytes = new Uint8Array(data.length)
-    for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i)
     decoder ??= new OfflineAudioContext(1, 1, 24000)
-    const decoded = await decoder.decodeAudioData(bytes.buffer)
+    const decoded = await decoder.decodeAudioData(blob ? await blob.arrayBuffer() : wavBytes(audio))
     const samples = decoded.getChannelData(0)
     const width = decoded.sampleRate / fps
     const levels = new Float32Array(Math.ceil(samples.length / width))
@@ -88,10 +92,13 @@ export function useMontySpeech({ lines, language, config, onIndex }) {
   const active = useRef(null)
   const cache = useRef(new Map())
   const inputs = useRef(null)
+  const player = useRef(null)
+  const pack = usePack()
+  const recorded = (text, lang = language) => !config.enabled && pieces(text, lang, pack)
   const signature = JSON.stringify(lines)
 
   useLayoutEffect(() => {
-    inputs.current = { lines, language, config, onIndex }
+    inputs.current = { lines, language, config, onIndex, recorded }
   })
 
   const cancel = useCallback(() => {
@@ -121,7 +128,9 @@ export function useMontySpeech({ lines, language, config, onIndex }) {
   const play = useCallback(
     (start = 0, single = false) => {
       stop()
-      const { lines, language, config } = inputs.current
+      const { lines, language, config, recorded } = inputs.current
+      // Phones allow later lines to play on the element that the tap started.
+      player.current ??= new Audio()
       if (!Number.isInteger(start) || start < 0 || start >= lines.length) {
         setError('Choose an instruction to play.')
         return
@@ -130,7 +139,10 @@ export function useMontySpeech({ lines, language, config, onIndex }) {
 
       function clip(text) {
         if (!cache.current.has(text)) {
-          const pending = request('speak', { text, lang: language }, config.key).then(prepareClip)
+          const files = recorded(text)
+          const pending = (
+            files ? openClip(files) : request('speak', { text, lang: language }, config.key)
+          ).then(prepareClip)
           // A speculative fetch can reject before we reach that line. Surface the
           // error when it becomes current, without issuing a second request.
           pending.catch(() => {})
@@ -169,7 +181,8 @@ export function useMontySpeech({ lines, language, config, onIndex }) {
           clearTimeout(run.timeout)
           run.playing = true
           setStatus('playing')
-          if (config.enabled && i < last && lines[i + 1]?.trim()) clip(lines[i + 1])
+          const next = i < last && lines[i + 1]?.trim()
+          if (next && (config.enabled || recorded(lines[i + 1]))) clip(lines[i + 1])
           function meter(now) {
             if (!current() || !run.playing) return
             // Browser-native speech doesn't expose PCM. Its facial motion is
@@ -185,10 +198,14 @@ export function useMontySpeech({ lines, language, config, onIndex }) {
 
         if (!text?.trim()) return fail('This instruction has no text to read.')
         try {
-          if (config.enabled) {
-            const prepared = await clip(text)
-            if (!current()) return
-            const audio = new Audio(prepared.audio)
+          // A recording that can't be fetched leaves the device's own voice.
+          const prepared = config.enabled
+            ? await clip(text)
+            : recorded(text) && (await clip(text).catch(() => null))
+          if (!current()) return
+          if (prepared) {
+            const audio = player.current
+            audio.src = prepared.audio
             run.audio = audio
             run.levels = prepared.levels
             audio.onended = finish
@@ -283,7 +300,8 @@ export function useMontySpeech({ lines, language, config, onIndex }) {
     run.start?.()
   }
 
-  return { status, index, error, level, play, pause, resume, stop }
+  const sarvam = config.enabled || lines.every((line) => recorded(line))
+  return { status, index, error, level, sarvam, play, pause, resume, stop }
 }
 
 export default useMontySpeech

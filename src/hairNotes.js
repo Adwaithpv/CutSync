@@ -1,6 +1,6 @@
 // Only translate exact, unchanged application instructions with these phrases.
 // Personal edits keep the same consent and translation path as all other notes.
-const notes = {
+export const notes = {
   check: [
     'Keep the current length. Check the texture and coverage together before changing the shape.',
     'लंबाई अभी इतनी ही रखिए। शेप बदलने से पहले बालों की बनावट और घनापन साथ में देख लेते हैं।',

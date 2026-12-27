@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { Volume2, Square, LoaderCircle } from 'lucide-react'
 import { request } from './data'
 import { useQuietRadio } from './radioFocus'
+import { loadPack, openClip, pieces } from './recorded'
 
 export default function Voice({ text, language, cfg, notify }) {
   const [state, set] = useState(''),
@@ -23,6 +24,7 @@ export default function Voice({ text, language, cfg, notify }) {
   }
   useEffect(() => {
     window.speechSynthesis?.getVoices()
+    loadPack()
     window.addEventListener('cutsync:dialog', clear)
     return () => {
       window.removeEventListener('cutsync:dialog', clear)
@@ -33,9 +35,13 @@ export default function Voice({ text, language, cfg, notify }) {
     if (state) return clear()
     const tick = ++id.current
     try {
-      if (cfg.enabled) {
+      const recorded = !cfg.enabled && pieces(text, language)
+      if (recorded) set('loading')
+      const clip = recorded && (await openClip(recorded).catch(() => null))
+      if (id.current !== tick) return
+      if (cfg.enabled || clip) {
         set('loading')
-        const res = await request('speak', { text, lang: language }, cfg.key)
+        const res = clip || (await request('speak', { text, lang: language }, cfg.key))
         if (id.current !== tick) return
         const a = new Audio(res.audio)
         audio.current = a

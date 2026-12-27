@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { useQuietRadio } from './radioFocus'
 import {
   ArrowRight,
+  AudioLines,
   Check,
   ArrowLeft,
   Bookmark,
@@ -25,9 +26,12 @@ import { localLines, localParts, localChecks, localConsult, detectConflict } fro
 import { localHairNote } from './hairNotes'
 import { Dialog, Info } from './components'
 import Voice from './Voice'
+import { SampleTalk } from './SampleTalk'
+import { usePack, warm } from './recorded'
 import { MontyActor } from './MontyActor'
 import { Heading, CutMap } from './Monty'
 import { ReferenceStrip } from './References'
+import { demo } from './preview'
 import { useStage } from './shop/stage'
 import { play } from './shop/sound'
 import { handover, useScreenOn } from './visit'
@@ -100,7 +104,7 @@ function PlanEdit({ cut, apply, close, field }) {
     </Dialog>
   )
 }
-function Talk({ cut, language, customer, cfg, close, apply, notify, settings, manual }) {
+function Talk({ cut, language, customer, cfg, close, apply, notify, settings, manual, sample }) {
   const [role, setRole] = useState('barber'),
     [text, setText] = useState(''),
     [busy, setBusy] = useState(false),
@@ -183,7 +187,7 @@ function Talk({ cut, language, customer, cfg, close, apply, notify, settings, ma
       let translation = ''
       if (cfg.enabled && from !== to) {
         try {
-          translation = (await request('translate', { text, from, to }, cfg.key)).text
+          translation = (await request('interpret', { text, from, to, role }, cfg.key)).text
         } catch (e) {
           error(e.message + ' Original shown.')
         }
@@ -211,6 +215,16 @@ function Talk({ cut, language, customer, cfg, close, apply, notify, settings, ma
       </p>
       {!answer ? (
         <>
+          {sample && (
+            <button className="sampleInvite" onClick={sample}>
+              <AudioLines />
+              <span>
+                <strong>Hear a sample talk</strong>
+                <small>A barber and a customer agree in two languages</small>
+              </span>
+              <ArrowRight />
+            </button>
+          )}
           <div className="roleSwitch">
             {['barber', 'customer'].map((r) => (
               <button
@@ -360,8 +374,10 @@ export default function Barber({
   connect,
   person,
   setPerson,
+  tour,
+  leaveTour,
 }) {
-  const [modal, setModal] = useState(''),
+  const [modal, setModal] = useState(tour ? 'sample' : ''),
     [active, setActive] = useState(
       cut.finish && cut.step === 4
         ? 'finish'
@@ -487,6 +503,16 @@ export default function Barber({
   const audioNote =
     extra?.[language]?.note || localHairNote(cut, a.used) || (a.used === english ? plan.note : '')
   const parts = localParts(a.used)
+  const voices = usePack()
+  // Keep the barber's lines on the phone. The salon may have no signal.
+  useEffect(() => {
+    if (voices && !config.enabled) warm([...a.lines, ...a.checks, audioNote], a.used)
+  }, [voices, config.enabled, plan, a.used])
+  // The sample talk is about the sample cut. Someone's own plan stays as it is.
+  const isSample =
+    cut.source === demo &&
+    cut.style.id === voices?.talk?.style &&
+    [...options, 'note'].every((k) => plan[k] === voices.talk.plan[k])
   const checking = step > 0 && step < 4
   // Pointing at a line of the plan turns the chair to that part of the head.
   const [pointed, point] = useState(null)
@@ -509,9 +535,23 @@ export default function Barber({
     if (cut.extra) setView('extra')
   }, [cut.extra])
   const turned = photos[view] ? null : view
-  useStage({
-    field: visit ? (step ? turned : pointed && !photos[view] ? pointed : turned) : step ? null : pointed,
-  })
+  // The sample talk turns the chair itself.
+  const talking = modal === 'sample'
+  useStage(
+    talking
+      ? {}
+      : {
+          field: visit
+            ? step
+              ? turned
+              : pointed && !photos[view]
+                ? pointed
+                : turned
+            : step
+              ? null
+              : pointed,
+        },
+  )
   function show(next) {
     setView(next)
     play('tap')
@@ -543,7 +583,7 @@ export default function Barber({
           </g>
         ))}
       </svg>
-      {visit && (
+      {visit && !talking && (
         <HaircutView
           photos={photos}
           view={view}
@@ -920,9 +960,26 @@ export default function Barber({
             settings()
           }}
           manual={() => openEditor()}
+          sample={!config.enabled && voices?.talk ? () => setModal('sample') : null}
           notify={notify}
           apply={edit}
           close={close}
+        />
+      )}
+      {modal === 'sample' && voices?.talk && (
+        <SampleTalk
+          pack={voices}
+          close={() => {
+            close()
+            leaveTour()
+          }}
+          begin={tour ? () => leaveTour(true) : null}
+          apply={isSample ? edit : null}
+          connect={() => {
+            close()
+            leaveTour()
+            settings()
+          }}
         />
       )}
       {modal === 'photo' && (

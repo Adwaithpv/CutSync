@@ -329,11 +329,17 @@
     min-height: 48px;
     font-size: 17px;
   }
-  .studioScreen .trySample {
+  .studioScreen .samples {
     grid-column: 2;
     grid-row: 3;
-    justify-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 14px;
     margin: 10px 0 0;
+  }
+  .studioScreen .trySample {
+    margin: 0;
     padding: 4px 8px;
     min-height: 34px;
     font-size: 15px;
@@ -1741,7 +1747,6 @@
     }
     .studioScreen .trySample {
       display: flex;
-      margin: 10px auto 0;
     }
     .studioScreen .photoPrivate {
       justify-content: center;

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  AudioLines,
   Bookmark,
   Camera,
   Check,
@@ -27,6 +28,7 @@ import { styles, prepare, request, fields } from './data'
 import { demo } from './preview'
 import { HairProfile } from './HairProfile'
 import { assess, shortlist } from './hair'
+import { usePack } from './recorded'
 import { asset, hosted } from './runtime'
 
 export const steps = [
@@ -203,7 +205,8 @@ function PhotoReview({ image, confirm, cancel, busy, error, camera, upload, capt
   )
 }
 
-export function PhotoStep({ source, accept, resume, waiting, arrive }) {
+export function PhotoStep({ source, accept, resume, waiting, arrive, hearTalk }) {
+  const talk = usePack()?.talk
   const [image, setImage] = useState('')
   const [captured, setCaptured] = useState(false)
   const [error, setError] = useState('')
@@ -375,17 +378,25 @@ export function PhotoStep({ source, accept, resume, waiting, arrive }) {
               </button>
             </div>
             {error && <Info>{error}</Info>}
-            {source !== demo && (
-              <button
-                className="trySample"
-                aria-label="Use sample"
-                onClick={() => accept(demo)}
-                disabled={busy}
-              >
-                <img src={asset('styles/small/model.webp')} alt="" />
-                Use sample photo <ArrowRight />
-              </button>
-            )}
+            <div className="samples">
+              {source !== demo && (
+                <button
+                  className="trySample"
+                  aria-label="Use sample"
+                  onClick={() => accept(demo)}
+                  disabled={busy}
+                >
+                  <img src={asset('styles/small/model.webp')} alt="" />
+                  Use sample photo <ArrowRight />
+                </button>
+              )}
+              {!source && talk && (
+                <button className="trySample" onClick={() => hearTalk(talk)} disabled={busy}>
+                  <AudioLines />
+                  Hear a sample talk <ArrowRight />
+                </button>
+              )}
+            </div>
             <p className="photoPrivate">
               <LockKeyhole />
               Your photo stays on this device unless you share it.

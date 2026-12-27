@@ -326,7 +326,7 @@ test('checks a barber request independently, returning only proposed changes', a
   assert.match(change.reason, /scalp/)
   assert.deepEqual(change.changes, { skin: true })
   assert.equal(plan.skin, false)
-  const prism = requests.find((r) => r.path === '/v2/systemone').payload
+  const prism = requests.findLast((r) => r.path === '/v2/systemone').payload
   assert.equal(prism.model, 'sarvam-prism')
   assert.equal(prism.questions.conflict.type, 'noul')
   assert.deepEqual(prism.state.plan, plan)
@@ -368,6 +368,102 @@ test('conflicts flagged by Prism survive a disagreement with the chat model', as
   const r = await call('consult', { ...statement, text: 'High fade?' })
   assert.equal(r.conflict, true)
   assert.deepEqual(r.changes, { sides: 'high' })
+})
+
+// A full Prism answer. Everything else is left unchanged with certainty.
+const prismSays = (picked, { conflict = 0.1, extra = 0.1 } = {}) => ({
+  answers: {
+    ...Object.fromEntries(
+      ['top', 'sides', 'skin', 'fringe', 'neck'].map((k) => {
+        const [value, p] = picked[k] || ['unchanged', 0.97]
+        return [k, { type: 'choice', choice: value, probabilities: { [value]: p } }]
+      }),
+    ),
+    conflict: { type: 'noul', noul: conflict },
+    extra: { type: 'noul', noul: extra },
+  },
+})
+
+test('Prism decides the settings, and only when it is sure', async () => {
+  const misread = { ...result, changes: { ...result.changes, sides: 'high', detail: 'Keep it low.' } }
+  stub((p) =>
+    p === '/v2/systemone'
+      ? prismSays({ sides: ['mid', 0.94], skin: ['no', 0.96], fringe: ['off', 0.7] })
+      : complete(misread),
+  )
+  const clear = await call('consult', { ...statement, text: 'No zero. Halfway up the sides.' })
+  assert.deepEqual(clear.changes, { sides: 'mid' })
+  assert.equal(clear.question, '')
+  assert.equal(clear.conflict, false)
+
+  stub((p) => (p === '/v2/systemone' ? prismSays({ fringe: ['off', 0.7] }) : complete(misread)))
+  const unclear = await call('consult', { ...statement, text: 'Front… you know.' })
+  assert.deepEqual(unclear.changes, {})
+  assert.match(unclear.question, /front hair/)
+
+  // A hint of skin is always asked about, even beside a clear request.
+  let requests = stub((p) =>
+    p === '/v2/systemone' ? prismSays({ sides: ['high', 0.95], skin: ['yes', 0.7] }) : complete(misread),
+  )
+  const hint = await call('consult', { ...statement, text: 'Shave the sides all the way up.' })
+  assert.deepEqual(hint.changes, { sides: 'high' })
+  assert.match(hint.question, /skin/)
+  const [sentence, check] = requests.filter((r) => r.path === '/v2/systemone').map((r) => r.payload)
+  assert.deepEqual(Object.keys(sentence.state), ['speaker', 'message'])
+  assert.deepEqual(Object.keys(check.questions), ['conflict'])
+
+  // Nor does a half-understood sentence end up as a note.
+  stub((p) =>
+    p === '/v2/systemone'
+      ? prismSays({ neck: ['square', 0.8] }, { extra: 0.6 })
+      : complete({ ...misread, changes: { ...misread.changes, detail: 'A line at the back.' } }),
+  )
+  const half = await call('consult', { ...statement, text: 'A line at the back?' })
+  assert.deepEqual(half.changes, {})
+  assert.match(half.question, /neckline/)
+})
+
+test('a clear request survives without words from the chat model', async () => {
+  const cut = (status) => (p) =>
+    p === '/v2/systemone'
+      ? prismSays({ skin: ['yes', 0.97] }, { conflict: 0.9 })
+      : new Response(null, { status })
+  stub(cut(500))
+  const change = await call('consult', statement)
+  assert.deepEqual(change.changes, { skin: true })
+  assert.equal(change.conflict, true)
+  assert.match(change.summary, /skin/)
+  stub((p) =>
+    p === '/v2/systemone' ? prismSays({ skin: ['yes', 0.97] }) : complete({ ...result, summary: '' }),
+  )
+  assert.deepEqual((await call('consult', statement)).changes, { skin: true })
+  // A rambling reason is replaced by the standard warning.
+  stub((p) =>
+    p === '/v2/systemone'
+      ? prismSays({ skin: ['yes', 0.97] })
+      : complete({ ...result, reason: 'The plan is unchanged. '.repeat(40) }),
+  )
+  const long = await call('consult', statement)
+  assert.deepEqual(long.changes, { skin: true })
+  assert.match(long.reason, /scalp/)
+  assert.ok(long.reason.length < 240)
+  // An account problem must still be reported.
+  stub(cut(402))
+  await assert.rejects(call('consult', statement), { status: 402 })
+})
+
+test('interprets with the haircut in mind and falls back to translation', async () => {
+  const talk = { text: 'नीचे से ज़ीरो कर दूँ?', from: 'hi-IN', to: 'en-IN', role: 'barber' }
+  let requests = stub(() => complete({ translation: 'Should I use zero at the bottom?' }))
+  assert.equal((await call('interpret', talk)).text, 'Should I use zero at the bottom?')
+  assert.equal(requests[0].payload.model, 'sarvam-105b')
+  assert.match(requests[0].payload.messages[0].content, /zero machine/)
+  requests = stub((p) =>
+    p === '/translate' ? { translated_text: 'Zero below?' } : complete({ translation: '' }),
+  )
+  assert.equal((await call('interpret', talk)).text, 'Zero below?')
+  assert.equal(requests.at(-1).payload.model, 'mayura:v1')
+  await assert.rejects(call('interpret', { ...talk, role: 'system' }))
 })
 
 test('does not trust generated fields outside the plan schema', async () => {

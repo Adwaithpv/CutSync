@@ -39,8 +39,10 @@ function observeSpeaker() {
     if (!this.src.startsWith('data:audio/')) return
     const id = atob(this.src.split(',')[1]).charCodeAt(44)
     const probe = window.montyTest
-    probe.active = this
     const clip = { id, areas: [], mouth: [], ended: false }
+    probe.active = this
+    // Every line plays on the same element, so follow the clip, not the element.
+    probe.clip = clip
     probe.clips.push(clip)
     this.addEventListener(
       'ended',
@@ -50,7 +52,7 @@ function observeSpeaker() {
       { once: true },
     )
     const sample = () => {
-      if (this.paused || this.ended || this !== probe.active) return
+      if (this.paused || this.ended || clip !== probe.clip) return
       const scene = document.querySelector('dialog[open] .montyScene')
       const mouth = scene?.querySelector('.montyMouth')
       if (this.currentTime > 0.12 && scene && !clip.areas.includes(scene.dataset.area))

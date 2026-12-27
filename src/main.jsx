@@ -183,6 +183,7 @@ function App() {
     timer = useRef(null)
   const [picker, setPicker] = useState({})
   const [connecting, setConnecting] = useState(false)
+  const [tour, setTour] = useState(false)
   function connect() {
     ping()
     setConnecting(true)
@@ -537,6 +538,29 @@ function App() {
       setErr(e.message)
     }
   }
+  /** One tap to the chair, with the sample photo and cut, to hear two people
+   * agree in two languages. Nothing is stored. */
+  function hearTalk(talk) {
+    const style = styles.find((s) => s.id === talk.style)
+    const hair = hairProfile(demoHair)
+    const advice = guidance(hair, style)
+    setCut({
+      ...emptyCut(),
+      source: demo,
+      hair,
+      appliedHair: hair,
+      style,
+      advice,
+      plan: advice.plan,
+      fit: defaultFit,
+      step: 0,
+      preview: { image: asset('previews/' + style.id + '.png') },
+      visit: Date.now(),
+    })
+    setPerson({ barber: talk.barber, customer: talk.customer })
+    setTour(true)
+    navigate('barber')
+  }
   const actions = {
     onPhoto: () => go('photo'),
     onFit: () => setModal('fit'),
@@ -560,6 +584,7 @@ function App() {
             resume={() => go('style')}
             waiting={nextVisit(saved)}
             arrive={arrive}
+            hearTalk={hearTalk}
           />
         )}
         {page === 'style' && (
@@ -604,6 +629,13 @@ function App() {
         {page === 'barber' && (
           <Barber
             {...{ cut, update, config, notify, person, setPerson, settings, connect }}
+            tour={tour}
+            leaveTour={(fresh) => {
+              setTour(false)
+              if (!fresh) return
+              setCut(emptyCut())
+              navigate('photo')
+            }}
             arrive={() => arrive(cut)}
             onBack={() => go('preview')}
             onSave={() => setModal('save')}

@@ -101,12 +101,12 @@ export function Transport({
               </>
             ) : (
               (status === 'ended' ? 'Finished · ' : paused ? 'Paused · ' : '') +
-              (config.enabled ? 'Sarvam Bulbul' : 'Device voice') +
+              (speech.sarvam ? 'Sarvam Bulbul' : 'Device voice') +
               ' · ' +
               langs[language]
             )}
           </span>
-          {!config.enabled && connect && (
+          {!speech.sarvam && connect && (
             <button
               className="textBtn"
               onClick={() => {

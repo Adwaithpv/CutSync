@@ -518,3 +518,146 @@
     font-size: 22px;
   }
 }
+
+/* ---------- the sample talk ---------- */
+.sampleInvite {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  text-align: left;
+  background: linear-gradient(105deg, #ffcb58, #ffe39b 45%, #ffecbb);
+  border: var(--keyline);
+  border-radius: 14px;
+  box-shadow: var(--hard-shadow);
+}
+.sampleInvite > span {
+  flex: 1;
+}
+.sampleInvite strong {
+  display: block;
+  font: 800 18px/1.15 var(--poster);
+}
+.sampleInvite small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sampleTalk {
+  display: grid;
+  gap: 18px;
+  margin: 14px 0;
+}
+.sampleTalk .turn {
+  width: 92%;
+}
+.sampleTalk .customer {
+  justify-self: end;
+}
+.sampleTalk h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.sampleTalk .customer h3 {
+  text-align: right;
+}
+.sampleTalk .bubble {
+  padding: 12px 14px;
+  background: #fff;
+  border: 1.5px solid #17382f3d;
+}
+.sampleTalk .barber .bubble,
+.sampleTalk .reader .bubble {
+  border-top-left-radius: 3px;
+}
+.sampleTalk .customer .bubble {
+  border-top-right-radius: 3px;
+  background: #e2efe4;
+}
+.sampleTalk .bubble p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.sampleTalk .bubble .translated {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed #17382f4d;
+  font-weight: 750;
+}
+.sampleTalk .translated small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.sampleTalk .suggestion {
+  margin-top: 8px;
+}
+.sampleTalk .suggestion .error {
+  margin: 4px 0 10px;
+}
+.sampleTalk .newLine {
+  margin: 0 0 10px;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--red);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.sampleTalk .newLine small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sampleTalk .decision {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sampleTalk .decision svg {
+  width: 17px;
+}
+.sampleTalk .listening {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sampleTalk .listening i {
+  width: 4px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--red);
+  animation: hearing 0.8s ease-in-out infinite alternate;
+}
+.sampleTalk .listening i:nth-child(2) {
+  animation-delay: -0.5s;
+}
+.sampleTalk .listening i:nth-child(3) {
+  animation-delay: -0.25s;
+  margin-right: 6px;
+}
+@keyframes hearing {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sampleTalk .listening i {
+    animation: none;
+  }
+}
+.talkEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.madeBy {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 16px;
+}

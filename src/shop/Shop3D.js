@@ -10,7 +10,8 @@ import { makeClippings, surroundings } from './surroundings'
 // Seconds until the customer sits, and until the cape is on.
 const IDLE = 20000
 const SIT = 2.35,
-  ARRIVE = 3.2
+  ARRIVE = 3.2,
+  STRIDE = 0.25 // metres walked for each radian of the step
 const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b)
 const { sin, cos, tan, PI, min, max, abs, round, exp } = Math
 const FOV = 30
@@ -360,12 +361,19 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onPr
       sit = smooth(1.75, SIT, s)
     const x = from[0] + (pivot.x - from[0]) * go,
       z = from[1] + (0.5 - from[1]) * smooth(0, 1.2, s)
+    const pace = 1 - smooth(1.2, 1.5, s)
     const heading = -PI + Math.atan2(from[0] - pivot.x, from[1] - 0.5)
+    // Steps follow the floor, and the last one brings both feet together.
+    const step = -Math.hypot(x - pivot.x, z - 0.5) / STRIDE
     return {
       x,
-      y: 0.3 * (1 - sit) + 0.014 * abs(sin(s * 7.5)) * (1 - smooth(1.2, 1.5, s)),
+      // The hips are lowest when the feet are furthest apart.
+      y: 0.24 * (1 - sit) - 0.05 * sin(step) ** 2 * pace,
       z: z + (pivot.z - z) * sit,
       yaw: heading * (1 - smooth(1.05, 1.75, s)),
+      sit,
+      step,
+      pace,
     }
   }
 
@@ -402,7 +410,6 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onPr
       cast.hair.progress(grow)
     }
     cast.guest.visible = !!state.seated
-    chair.userData.legs.visible = !!state.seated && (!entry || entry > SIT)
     cast.update(t, pivot, {
       work,
       turn: angle,

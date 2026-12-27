@@ -1,128 +1,196 @@
 import * as T from 'three'
-import { fabric } from '../Fabric3D'
 
-// What the customer wears under the cape. It is seen for a moment on the way
-// to the chair and again when the cape comes off, always from the front.
-const { sin, cos, PI, sign, abs, pow } = Math
+// The clothes and arms of the customer, sewn by studio/guest.py. The cloth
+// was hung on the body twice, once seated and once standing. Bones carry it
+// from one to the other and a blend shape puts the folds in place.
+const { sin, max, PI } = Math
+const KNEE = 0.5 // Below this the legs show under the hem of the cape.
 
-// Height, half width, half depth, and how far the ring sits forward.
-const rings = [
-  [0.6, 0.17, 0.125, -0.03],
-  [0.72, 0.168, 0.12, -0.035],
-  [0.86, 0.176, 0.12, -0.04],
-  [1.0, 0.19, 0.122, -0.045],
-  [1.1, 0.198, 0.116, -0.045],
-  [1.16, 0.194, 0.1, -0.045],
-  [1.2, 0.164, 0.08, -0.042],
-  [1.228, 0.112, 0.066, -0.036],
-  [1.25, 0.072, 0.06, -0.03],
-]
+/** Points are stored as steps from the last one, low bytes first. */
+function unpack(bytes, count, size, signed) {
+  const out = new (signed ? Int16Array : Uint16Array)(count * size)
+  for (let k = 0; k < size; k++) {
+    const low = k * 2 * count,
+      high = low + count
+    let value = 0
+    for (let i = 0; i < count; i++) {
+      value += bytes[low + i] | (bytes[high + i] << 8)
+      out[i * size + k] = value
+    }
+  }
+  return out
+}
 
-function loft(list, segments = 48) {
-  const curve = (k) => new T.CatmullRomCurve3(list.map((r) => new T.Vector3(r[0], r[k], 0)))
-  const w = curve(1),
-    d = curve(2),
-    f = curve(3)
-  const rows = 40,
-    pos = [],
-    uv = [],
-    index = []
-  for (let i = 0; i <= rows; i++) {
-    const u = i / rows,
-      a = w.getPoint(u),
-      b = d.getPoint(u),
-      c = f.getPoint(u)
-    for (let j = 0; j <= segments; j++) {
-      const at = (j / segments) * PI * 2,
-        x = sin(at),
-        z = cos(at)
-      // Loose cloth folds towards the waist.
-      const fold = 1 + 0.02 * (1 - u) * sin(at * 7 + u * 5) + 0.012 * sin(at * 3 - u * 11)
-      pos.push(
-        a.y * sign(x) * pow(abs(x), 0.86) * fold,
-        a.x,
-        b.y * sign(z) * pow(abs(z), 0.86) * fold + c.y,
-      )
-      uv.push((j / segments) * 3, u * 2)
-      if (i < rows && j < segments) {
-        const k = i * (segments + 1) + j
-        index.push(k, k + 1, k + segments + 1, k + 1, k + segments + 2, k + segments + 1)
+/** The clothes and arms as geometry, from the file of the studio. */
+export function readBody(buffer) {
+  const size = new DataView(buffer).getUint32(0, true)
+  const book = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)))
+  const read = ([at, length], wide = 1) => new Uint8Array(buffer, 4 + size + at, length * wide)
+  const parts = {}
+  for (const [name, p] of Object.entries(book.parts)) {
+    const n = p.count
+    const g = new T.BufferGeometry()
+    const q = unpack(read(p.position), n, 3)
+    const position = Float32Array.from(q, (v, i) => (v / 65535) * p.span + p.low[i % 3])
+    g.setAttribute('position', new T.BufferAttribute(position, 3))
+    let stood = null
+    if (p.stand) {
+      const d = unpack(read(p.stand), n, 3, true)
+      const move = Float32Array.from(d, (v) => (v / 32767) * p.reach)
+      g.morphAttributes.position = [new T.BufferAttribute(move, 3)]
+      g.morphTargetsRelative = true
+      stood = read(p.openStanding)
+    }
+    const uv = unpack(read(p.uv), n, 2, true)
+    g.setAttribute(
+      'uv',
+      new T.BufferAttribute(
+        Float32Array.from(uv, (v) => v / 20000),
+        2,
+      ),
+    )
+    // Contact shadow. Skin keeps it in alpha, next to its own tone.
+    const open = read(p.open),
+      tone = p.tone && read(p.tone),
+      wide = tone ? 4 : 3
+    const color = new Uint8Array(n * wide)
+    for (let i = 0, light = 0; i < n; i++) {
+      light = (light + open[i]) & 255
+      for (let k = 0; k < 3; k++) color[i * wide + k] = tone ? tone[k * n + i] : light
+      if (tone) color[i * 4 + 3] = light
+    }
+    g.setAttribute('color', new T.BufferAttribute(color, wide, true))
+    if (stood) {
+      const more = new Float32Array(n * 3)
+      for (let i = 0, light = 0; i < n; i++) {
+        light = (light + stood[i]) & 255
+        more.fill((light - color[i * 3]) / 255, i * 3, i * 3 + 3)
+      }
+      g.morphAttributes.color = [new T.BufferAttribute(more, 3)]
+    }
+    const joint = read(p.joint),
+      weight = read(p.weight)
+    const joints = new Uint8Array(n * 4),
+      weights = new Uint8Array(n * 4)
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 3; k++) {
+        joints[i * 4 + k] = joint[k * n + i]
+        weights[i * 4 + k] = weight[k * n + i]
+      }
+    g.setAttribute('skinIndex', new T.BufferAttribute(joints, 4))
+    g.setAttribute('skinWeight', new T.BufferAttribute(weights, 4, true))
+    const m = p.triangles * 3,
+      step = read(p.index)
+    const corners = new Uint16Array(m)
+    for (let i = 0, value = 0; i < m; i++) {
+      const z = step[i] | (step[m + i] << 8) | (step[2 * m + i] << 16)
+      value += (z >>> 1) ^ -(z & 1)
+      corners[i] = value
+    }
+    // Everything below the knee comes first, so that it can be drawn alone.
+    const index = new Uint16Array(m)
+    let shown = 0
+    for (const wanted of [true, false]) {
+      let at = wanted ? 0 : shown
+      for (let i = 0; i < m; i += 3) {
+        const top = max(...[0, 1, 2].map((k) => position[corners[i + k] * 3 + 1]))
+        if (top < KNEE !== wanted) continue
+        index.set(corners.subarray(i, i + 3), at)
+        at += 3
+      }
+      if (wanted) shown = at
+    }
+    g.setIndex(new T.BufferAttribute(index, 1))
+    g.userData.low = shown
+    g.computeVertexNormals()
+    if (stood) standNormals(g, book)
+    parts[name] = g
+  }
+  return { ...book, parts, neck: read(book.neck) }
+}
+
+/** Normals for the standing cloth. They are measured on the standing figure
+ * and turned back, because the bones will turn them again. */
+function standNormals(g, book) {
+  const { bones, pose } = makeBones(book)
+  bones[0].updateWorldMatrix(true, true)
+  const rest = bones.map((b) => b.matrixWorld.clone().invert())
+  pose(0)
+  bones[0].updateWorldMatrix(true, true)
+  const move = bones.map((b, i) => new T.Matrix4().multiplyMatrices(b.matrixWorld, rest[i]).elements)
+  const at = g.getAttribute('position').array,
+    fold = g.morphAttributes.position[0].array,
+    joint = g.getAttribute('skinIndex').array,
+    weight = g.getAttribute('skinWeight').array
+  const n = at.length / 3
+  const blend = new Float32Array(n * 9),
+    up = new Float32Array(n * 3),
+    p = new T.Vector3()
+  for (let i = 0; i < n; i++) {
+    p.fromArray(at, i * 3)
+    for (let c = 0; c < 3; c++) p.setComponent(c, p.getComponent(c) + fold[i * 3 + c])
+    for (let k = 0; k < 4; k++) {
+      const w = weight[i * 4 + k] / 255
+      if (!w) continue
+      const m = move[joint[i * 4 + k]]
+      for (let r = 0; r < 3; r++) {
+        up[i * 3 + r] += w * (m[r] * p.x + m[r + 4] * p.y + m[r + 8] * p.z + m[r + 12])
+        for (let c = 0; c < 3; c++) blend[i * 9 + c * 3 + r] += w * m[c * 4 + r]
       }
     }
   }
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  g.setIndex(index)
-  g.computeVertexNormals()
-  return g
+  const stood = new T.BufferGeometry()
+  stood.setAttribute('position', new T.BufferAttribute(up, 3))
+  stood.setIndex(g.index)
+  stood.computeVertexNormals()
+  const now = g.getAttribute('normal').array,
+    then = stood.getAttribute('normal').array
+  const back = new T.Matrix3(),
+    out = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) {
+    p.fromArray(then, i * 3).applyMatrix3(back.fromArray(blend, i * 9).invert())
+    if (!(p.lengthSq() > 0)) p.fromArray(now, i * 3)
+    p.normalize()
+    out.set([p.x - now[i * 3], p.y - now[i * 3 + 1], p.z - now[i * 3 + 2]], i * 3)
+  }
+  g.morphAttributes.normal = [new T.BufferAttribute(out, 3)]
 }
 
-export function makeShirt(skin) {
-  const root = new T.Group()
-  const cloth = fabric('cotton', { color: 0x5f8ba3 })
-  cloth.side = T.DoubleSide
-  const trim = new T.MeshStandardMaterial({ color: 0xe9dfc8, roughness: 0.6 })
-  const add = (geometry, mat) => {
-    // Cloth reads its contact shadow from the vertex colours. Here all is open.
-    const open = new Float32Array(geometry.getAttribute('position').count * 3).fill(1)
-    geometry.setAttribute('color', new T.BufferAttribute(open, 3))
-    const mesh = new T.Mesh(geometry, mat)
-    mesh.castShadow = mesh.receiveShadow = true
-    root.add(mesh)
-    return mesh
-  }
-  add(loft(rings), cloth)
-  // An open collar and the placket with its buttons.
-  for (const s of [-1, 1]) {
-    const shape = new T.Shape()
-    shape.moveTo(0, 0)
-    shape.quadraticCurveTo(0.05, 0.022, 0.07, 0.036)
-    shape.lineTo(0.052, -0.022)
-    shape.lineTo(0.012, -0.056)
-    shape.closePath()
-    const wing = add(
-      new T.ExtrudeGeometry(shape, { depth: 0.003, bevelSize: 0.0016, bevelThickness: 0.0016 }),
-      cloth,
-    )
-    wing.position.set(s * 0.004, 1.213, 0.05)
-    wing.rotation.set(-0.62, s * 0.42, 0)
-    wing.scale.x = s
-  }
-  for (let i = 0; i < 4; i++) {
-    const button = add(new T.CylinderGeometry(0.0052, 0.0052, 0.003, 18).rotateX(PI / 2), trim)
-    button.position.set(0, 1.12 - i * 0.085, 0.0765 + 0.002 * i)
-  }
-  // Sleeves to the elbow, then forearms on the rests of the chair.
-  const flesh = new T.MeshStandardMaterial({
-    color: new T.Color().setRGB(...skin, T.SRGBColorSpace),
-    roughness: 0.6,
+/** The bones of the seated customer, and how they turn when standing. */
+export function makeBones({ bones: names, parent, head, stand }) {
+  const bones = names.map((name) => Object.assign(new T.Bone(), { name: 'guest_' + name }))
+  const at = head.map((p) => new T.Vector3(...p))
+  bones.forEach((b, i) => {
+    b.position.copy(at[i])
+    if (parent[i] < 0) return
+    b.position.sub(at[parent[i]])
+    bones[parent[i]].add(b)
   })
-  for (const s of [-1, 1]) {
-    const line = (points, r, mat, n = 24) =>
-      add(
-        new T.TubeGeometry(
-          new T.CatmullRomCurve3(points.map(([x, y, z]) => new T.Vector3(x * s, y, z))),
-          n,
-          r,
-          20,
-        ),
-        mat,
-      )
-    const cap = add(new T.SphereGeometry(0.063, 28, 20), cloth)
-    cap.position.set(0.176 * s, 1.137, -0.042)
-    line([[0.17, 1.14, -0.042], [0.215, 1.06, -0.035], [0.238, 0.96, -0.005], [0.245, 0.9, 0.03]], 0.056, cloth) // prettier-ignore
-    line(
-      [
-        [0.244, 0.915, 0.02],
-        [0.25, 0.865, 0.1],
-        [0.245, 0.852, 0.24],
-      ],
-      0.034,
-      flesh,
-    )
-    const hand = add(new T.SphereGeometry(1, 22, 16).scale(0.036, 0.022, 0.058), flesh)
-    hand.position.set(0.242 * s, 0.85, 0.28)
+  const up = stand.map((q) => new T.Quaternion(...q))
+  const by = Object.fromEntries(names.map((name, i) => [name, bones[i]]))
+  const still = new T.Quaternion(),
+    swing = new T.Quaternion(),
+    x = new T.Vector3(1, 0, 0)
+  const turn = (name, angle) => by[name].quaternion.premultiply(swing.setFromAxisAngle(x, angle))
+  return {
+    root: bones[0],
+    bones,
+    /** sit: 1 in the chair, 0 on both feet. step: the phase of the walk,
+     * pace: how far the legs swing. */
+    pose(sit, step = 0, pace = 0) {
+      bones.forEach((b, i) => b.quaternion.slerpQuaternions(up[i], still, sit))
+      if (!pace) return
+      for (const [side, s] of [
+        ['R', sin(step)],
+        ['L', -sin(step)],
+      ]) {
+        const lift = 0.5 * max(0, sin(step + (side === 'R' ? PI / 2 : -PI / 2)))
+        turn('thigh' + side, -0.36 * s * pace)
+        turn('shin' + side, lift * pace)
+        turn('foot' + side, (0.36 * s - lift) * pace * 0.8)
+        turn('upper' + side, 0.3 * s * pace)
+        turn('lower' + side, -0.12 * pace)
+      }
+    },
   }
-  return root
 }

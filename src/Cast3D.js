@@ -4,8 +4,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { makeArms } from './BarberArms3D'
 import { fabric, swatch } from './Fabric3D'
 import { eyeMaterial, fleshMaterial, makeEye, showFade } from './Flesh3D'
+import { dressGuest, loadBody } from './Guest3D'
 import { hairVolume, makeStrands } from './Strands3D'
-import { makeShirt } from './shop/body'
 import { makeHair } from './shop/Hair3D'
 import { tieSleeves } from './Sleeves3D'
 import { asset } from './runtime'
@@ -115,7 +115,7 @@ function dressHead({ root, part, info }, colours, eyes, small, changes) {
 }
 
 export async function loadCast({ small = false } = {}) {
-  const [barber, guest] = await Promise.all([load('monty'), load('customer')])
+  const [barber, guest, body] = await Promise.all([load('monty'), load('customer'), loadBody()])
   const eyes = eyeMaterial()
   const monty = dressHead(barber, { color: 0x120f0e, sheen: 0x4a382c }, eyes, small)
   const client = dressHead(guest, { color: 0x0f0b09, sheen: 0x46342a }, eyes, small, true)
@@ -159,8 +159,7 @@ export async function loadCast({ small = false } = {}) {
   addHardware(barber)
 
   shoes(barber.root)
-  const shirt = makeShirt(barber.info.tone)
-  guest.root.add(shirt)
+  const clothes = dressGuest(guest, body)
   const wraps = ['cape', 'band', 'strip'].map((k) => guest.part(k))
   const capeTop = 1.27
   const target = new T.Vector3(),
@@ -178,7 +177,7 @@ export async function loadCast({ small = false } = {}) {
      * pose.work: 1 while cutting, 0 with the tools held low. pose.turn: the
      * chair. pose.step: how far Monty has stepped back, pose.face: his body
      * turned towards the room. pose.talk: he is speaking. pose.walk: where
-     * the customer stands and faces on the way to the chair. pose.cape: 1
+     * the customer stands and faces on the way to the chair, and how they walk. pose.cape: 1
      * when it hangs, 0 when it is off. pose.glad: how pleased they look. */
     update(
       t,
@@ -203,7 +202,7 @@ export async function loadCast({ small = false } = {}) {
       // The cape is thrown on from the neck and whisked off the same way.
       const wide = 0.25 + 0.75 * cape,
         drop = 0.12 + 0.88 * cape * cape
-      shirt.visible = cape < 0.97
+      clothes.pose({ ...walk, covered: cape > 0.97 })
       for (const w of wraps) {
         w.visible = cape > 0.03
         w.scale.set(wide, drop, wide)

@@ -560,7 +560,6 @@ export async function makeRoom({ styles }) {
   const spare = makeChair()
   spare.position.set(3.05, 0, -0.1)
   spare.rotation.y = 0.5
-  spare.userData.legs.visible = false
   root.add(spare)
   for (const [x, z, w, d, k] of [
     [CHAIR.x, 0.2, 1.5, 1.6, 0.75],

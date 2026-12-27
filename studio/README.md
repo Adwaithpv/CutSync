@@ -9,6 +9,7 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 | `hair.py` | Strands for hair, moustache, brows and lashes |
 | `shirt.py`, `outfit.py`, `customer.py` | Posed figures and simulated clothes |
 | `pack.py` | Baked contact shadows, joints and blend shapes in one GLB per figure |
+| `guest.py` | What the customer wears under the cape: shirt, trousers, shoes, and arms on the rests. `body.py` is the shape of the body, `drape.py` the cloth simulation, `light.py` the contact shadows |
 | `fallback.mjs` | The still and the film for loading and for browsers without WebGL 2 |
 
 `tools.json` holds the shears and comb in the frame of each hand. The fingers close on these shapes. If you change the grip in `src/BarberArms3D.js`, update it too.
@@ -19,6 +20,7 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 - A second Python 3.12 with `mediapipe` for landmarks and hair masks
 - A checkout of [MakeHuman](https://github.com/makehumancommunity/makehuman). Set `MAKEHUMAN` to its folder. Only its CC0 mesh, targets and rig are read.
 - `npm install --no-save meshoptimizer` for the GLB compression
+- `numba` for `guest.py`
 - `ffmpeg` and Google Chrome for `fallback.mjs`
 
 ## Build
@@ -36,6 +38,8 @@ python outfit.py work 22
 python customer.py work 46
 python pack.py monty work
 python pack.py customer work
+node parts.mjs work
+python guest.py work
 cd .. && node studio/fallback.mjs
 ```
 

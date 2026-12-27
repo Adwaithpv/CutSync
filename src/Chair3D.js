@@ -132,10 +132,6 @@ export function makeChair() {
   const steel = material(0xe1dfdc, 0.165, 0.92, { envMapIntensity: 1.62 })
   const iron = material(0x282220, 0.35, 0.73)
   const rubber = material(0x191713, 0.73)
-  // The customer's legs arrive and leave with the customer.
-  const trousers = material(0x191713, 0.73)
-  const shoes = material(0x282220, 0.35, 0.73)
-  const legs = new THREE.Group()
 
   // Cast pedestal, hydraulic column and brushed trim.
   turned(steel, [
@@ -252,18 +248,15 @@ export function makeChair() {
       [
         [sign * 0.186, 0.51, 0.153],
         [sign * 0.21, 0.457, 0.291],
-        [sign * 0.22, 0.192, 0.49],
-        [sign * 0.22, 0.114, 0.6],
+        [sign * 0.22, 0.232, 0.49],
+        [sign * 0.22, 0.168, 0.6],
       ],
       0.018,
       steel,
     )
-    blob(sign * 0.121, 0.249, 0.49, trousers, 0.079, 0.169, 0.093)
-    blob(sign * 0.121, 0.172, 0.565, shoes, 0.081, 0.06, 0.161)
-    blob(sign * 0.121, 0.126, 0.565, trousers, 0.082, 0.014, 0.162)
   }
-  box(0.534, 0.038, 0.25, 0.018, steel, 0, 0.09, 0.606)
-  box(0.51, 0.013, 0.23, 0.006, rubber, 0, 0.113, 0.606)
+  box(0.534, 0.038, 0.25, 0.018, steel, 0, 0.144, 0.606)
+  box(0.51, 0.013, 0.23, 0.006, rubber, 0, 0.167, 0.606)
 
   add(cushion(0.398, 0.204, 0.126, 0.054, true), leather, 0, 1.238, -0.18)
   for (const x of [-0.129, 0, 0.129]) blob(x, 1.241, -0.116, welt, 0.008, 0.008, 0.004)
@@ -287,9 +280,7 @@ export function makeChair() {
     const combined = geometries.length === 1 ? geometries[0] : mergeGeometries(geometries)
     const mesh = new THREE.Mesh(combined, finish)
     mesh.castShadow = mesh.receiveShadow = true
-    ;(finish === trousers || finish === shoes ? legs : root).add(mesh)
+    root.add(mesh)
   }
-  root.add(legs)
-  root.userData.legs = legs
   return root
 }

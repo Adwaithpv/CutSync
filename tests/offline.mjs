@@ -26,7 +26,9 @@ try {
   // Everything the shop needs is stored soon after it has opened.
   await page.waitForFunction(
     async () =>
-      (await (await caches.open('cutsync-shop-1')).keys()).some((r) => /monty\.glb$/.test(r.url)),
+      (await (await caches.open('cutsync-shop-1')).keys()).filter((r) =>
+        /(monty\.glb|customer-body\.bin)$/.test(r.url),
+      ).length === 2,
     null,
     { polling: 500 },
   )

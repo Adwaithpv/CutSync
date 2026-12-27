@@ -7,6 +7,7 @@ import { eyeMaterial, fleshMaterial, makeEye, showFade } from './Flesh3D'
 import { hairVolume, makeStrands } from './Strands3D'
 import { makeShirt } from './shop/body'
 import { makeHair } from './shop/Hair3D'
+import { tieSleeves } from './Sleeves3D'
 import { asset } from './runtime'
 
 const { sin, cos, PI } = Math
@@ -144,6 +145,11 @@ export async function loadCast({ small = false } = {}) {
   for (const s of 'RL')
     for (const j of ['upper', 'lower', 'twist', 'hand', 'thumb1', 'index', 'little'])
       bones[s + '_' + j] = barber.part(s + '_' + j)
+  tieSleeves(
+    barber.part('shirt'),
+    { R: barber.part('cuffR'), L: barber.part('cuffL') },
+    barber.info.arms,
+  )
   tieThread(barber.info.arms.R, bones.R_twist, arms.geometry.attributes.position)
   const tools = makeArms({ bones, arms: barber.info.arms })
   tools.root.traverse((o) => {
@@ -210,7 +216,7 @@ export async function loadCast({ small = false } = {}) {
       const action = (0.5 + 0.5 * cos((2 * PI * t) / 6.6 - 0.44)) * work
       const shift = 0.016 * action - 0.007
       lean.set(
-        shift - 0.3 * step,
+        shift - 0.3 * step - 0.08 * work,
         0.002 * sin(t * 2.3) + 0.004 * talk * sin(t * 6.1) + 0.02 * sin(PI * step),
         shift * 0.7 - 0.14 * step,
       )
@@ -225,8 +231,8 @@ export async function loadCast({ small = false } = {}) {
         'YXZ',
       )
       barber.root.updateMatrixWorld()
-      target.set(place.x, pivot.y + 0.0027 * nod, place.z)
-      barber.root.worldToLocal(target)
+      // His arms work as if he stood at the chair. Stepping back takes them along.
+      target.set(place.x - shift + 0.08, pivot.y + 0.0027 * nod, place.z - shift * 0.7)
       tools.update(t, target, work)
 
       // Short saccades: Monty tracks the blade, the customer the mirror.

@@ -4,6 +4,7 @@ import { makeChair } from '../Chair3D'
 import { makeSalonLight } from '../SalonLight'
 import { styles } from '../data'
 import { BOARD, CHAIR, MIRROR, makeRoom } from './Room3D'
+import { makeStance } from './stance'
 import { makeClippings, surroundings } from './surroundings'
 
 // Seconds until the customer sits, and until the cape is on.
@@ -368,6 +369,7 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onPr
     }
   }
 
+  const stance = makeStance()
   function advance(dt) {
     t += dt
     const { page, busy } = state
@@ -390,10 +392,9 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onPr
     const sway = finished && !state.field ? 0.55 * sin((reveal - 2.5) * 0.6) * smooth(2.5, 4, reveal) : 0
     const angle = turn + spin + about * smooth(0, 0.6, reveal) + sway
     const cutting = busy || (page === 'barber' && state.step > 0 && state.step < 4 && !state.field)
-    work = damp(work, cutting ? 1 : 0, 4.5, dt)
     const near =
-      page === 'style' ? 0.8 : page === 'preview' ? 1 : page === 'barber' ? (state.step ? 0 : 1) : 0.35
-    step = damp(step, cutting ? 0 : near, 4, dt)
+      page === 'style' ? 0.8 : page === 'preview' ? 1 : page === 'barber' ? (finished ? 0.7 : 1) : 0.7
+    ;({ work, step } = stance(cutting, near, dt))
     talk = damp(talk, state.talking ? 1 : 0, 6, dt)
     slide = damp(slide, page === 'style' && !busy && !tall ? 1 : 0, 3.6, dt)
     if (grow < 1) {

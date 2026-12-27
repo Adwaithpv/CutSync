@@ -96,9 +96,10 @@ class Surface {
   }
 }
 
+// Minimum jerk: the speed profile of a human reach, slow to start and land.
 const ease = (x) => {
   x = Math.max(0, Math.min(1, x))
-  return x * x * (3 - 2 * x)
+  return x * x * x * (10 + x * (6 * x - 15))
 }
 const mix = (a, b, x) => a + (b - a) * x
 const Z = v(0, 0, 1)
@@ -113,8 +114,20 @@ export function cuttingPoint(out, arc, t, opening = 0) {
   )
 }
 
-/** Two-bone solve on the skeleton. `rest` holds the joints of the pose in
- * which the figure was tailored, where every bone has an identity rotation. */
+// Monty was modelled turned towards his customer. Directions in his own frame
+// run to his left, up and forward.
+const facing = 0.48
+const toBody = (l, y, f) =>
+  v(l * cos(facing) + f * sin(facing), y, f * cos(facing) - l * sin(facing)).normalize()
+const degrees = Math.PI / 180
+
+/** Poses are kept as the joints of a human arm: a ball at the shoulder, a hinge
+ * at the elbow, the radius turning about the ulna, and two axes at the wrist.
+ * Work is solved from the tool back to the shoulder. Rest is laid out from the
+ * shoulder to the tool. Everything between is a blend of joints, never of
+ * hands, so no elbow can pass through his ribs and no wrist can fold over.
+ * `rest` holds the joints of the pose in which the figure was tailored, where
+ * every bone has an identity rotation. */
 function makeLimb(root, bones, rest, side) {
   const right = side === 'R'
   const name = right ? 'Right' : 'Left'
@@ -133,6 +146,8 @@ function makeLimb(root, bones, rest, side) {
     x = v(),
     y = v(),
     z = v()
+  // x runs down the bone and y is the hinge of the elbow, so -z looks back
+  // up at the shoulder: the side the thumb is on when the forearm is relaxed.
   function frame(out, along, normal) {
     x.copy(along).normalize()
     z.crossVectors(x, normal).normalize()
@@ -146,24 +161,93 @@ function makeLimb(root, bones, rest, side) {
   const undoUpper = frame(q(), upper0, plane0).invert(),
     undoLower = frame(q(), lower0, plane0).invert(),
     undoHand = restHand.clone().invert()
-  const qUpper = q(),
+  // The hand on a straight, relaxed forearm. Its index side faces the shoulder.
+  const relaxed = q().setFromRotationMatrix(
+    right
+      ? basis.makeBasis(v(1, 0, 0), v(0, 0, -1), v(0, 1, 0))
+      : basis.makeBasis(v(1, 0, 0), v(0, -1, 0), v(0, 0, -1)),
+  )
+  const straighten = relaxed.clone().invert()
+  const X = v(1, 0, 0)
+
+  const pose = () => ({ shoulder: v(), arm: q(), flex: 0, turn: 0, wrist: q() })
+  const reach = pose(),
+    low = pose()
+  const a = q(),
+    b = q(),
+    c = q(),
+    qUpper = q(),
     qLower = q(),
     qHand = q(),
     qBone = q(),
     qSpin = q(),
-    a = q(),
-    b = q(),
     inverse = q()
-  const euler = new THREE.Euler(0, 0, 0, 'YZX')
+  const euler = new THREE.Euler()
   const shoulder = v(),
     elbow = v(),
     wrist = v(),
     axis = v(),
-    pole = v(),
+    side1 = v(),
     along = v(),
     second = v(),
     plane = v(),
     offset = v()
+
+  // From the tool to the shoulder.
+  function solve(t, target, anchor, angle, yaw, roll, pole) {
+    qHand.setFromEuler(euler.set(roll, yaw, angle, 'YZX'))
+    wrist.copy(target).sub(offset.copy(anchor).add(hold).applyQuaternion(qHand))
+    shoulder.copy(S)
+    shoulder.y += 0.002 * sin(2.8 * t)
+    axis.subVectors(wrist, shoulder)
+    // The shoulder blade glides forward before the elbow locks straight.
+    const slack = axis.length() - (upper + lower) * 0.95
+    if (slack > 0) shoulder.addScaledVector(axis.normalize(), Math.min(slack, 0.05))
+    axis.subVectors(wrist, shoulder)
+    const d = THREE.MathUtils.clamp(axis.length(), 0.12, upper + lower - 0.001)
+    axis.normalize()
+    // Law of cosines. The pole keeps the elbow out to the side of the ribs.
+    const near = (upper * upper - lower * lower + d * d) / (2 * d)
+    side1.copy(pole).addScaledVector(axis, -axis.dot(pole)).normalize()
+    elbow
+      .copy(shoulder)
+      .addScaledVector(axis, near)
+      .addScaledVector(side1, sqrt(Math.max(0, upper * upper - near * near)))
+    wrist.copy(shoulder).addScaledVector(axis, d)
+    along.subVectors(elbow, shoulder)
+    second.subVectors(wrist, elbow)
+    plane.crossVectors(along, second)
+    reach.shoulder.copy(shoulder)
+    frame(reach.arm, along, plane)
+    reach.flex = along.angleTo(second)
+    // What the forearm and wrist have to add for the hand to meet the tool.
+    frame(a, second, plane).invert().multiply(qHand).multiply(straighten)
+    reach.turn = 2 * Math.atan2(a.x, a.w)
+    if (reach.turn > Math.PI) reach.turn -= tau
+    if (reach.turn < -Math.PI) reach.turn += tau
+    reach.wrist.copy(qSpin.setFromAxisAngle(X, -reach.turn)).multiply(a)
+  }
+
+  // From the shoulder to the tool, for a hand that has nothing to reach.
+  function relax(t, { arm, forearm, turn, back, tilt }, breath) {
+    low.shoulder.copy(S)
+    low.shoulder.y += 0.003 * breath
+    along.copy(arm)
+    second
+      .copy(forearm)
+      .addScaledVector(up, 0.03 * breath)
+      .normalize()
+    plane.crossVectors(along, second)
+    frame(low.arm, along, plane)
+    low.flex = along.angleTo(second)
+    low.turn = (right ? -1 : 1) * turn
+    bend(low.wrist, back + 0.05 * sin(1.35 * t + (right ? 0 : 1.9)), tilt)
+  }
+  // back: the hand lifts towards its back. tilt: it leans to the thumb side.
+  function bend(out, back, tilt) {
+    return out.setFromEuler(euler.set(0, tilt, right ? back : -back, 'YZX'))
+  }
+
   // The thumb travels with the moving ring of the shears.
   const thumb = joint('thumb1')
   const ring = (angle) =>
@@ -179,43 +263,32 @@ function makeLimb(root, bones, rest, side) {
   bones.body.parent?.worldToLocal(thumbAt)
   const ringRest = ring(0).sub(thumbAt).normalize()
 
-  function solve(t, target, anchor, angle, yaw, roll, opening) {
-    qHand.setFromEuler(euler.set(roll, yaw, angle))
+  function apply(work, opening) {
+    // Going up, the shoulder leads, the elbow follows and the wrist settles last.
+    const lead = (delay) => ease((work - delay) / (1 - delay))
+    shoulder.lerpVectors(low.shoulder, reach.shoulder, lead(0))
+    a.slerpQuaternions(low.arm, reach.arm, lead(0))
+    const flex = mix(low.flex, reach.flex, lead(0.08))
+    const turn = mix(low.turn, reach.turn, lead(0.12))
+    qUpper.copy(a)
+    // Flexing turns the forearm about the hinge, from straight on.
+    qLower.copy(a).multiply(qSpin.setFromAxisAngle(offset.set(0, 1, 0), flex))
+    qHand
+      .copy(qLower)
+      .multiply(qSpin.setFromAxisAngle(X, turn))
+      .multiply(b.slerpQuaternions(low.wrist, reach.wrist, lead(0.18)))
+      .multiply(relaxed)
+    along.set(1, 0, 0).applyQuaternion(qUpper)
+    second.set(1, 0, 0).applyQuaternion(qLower)
+    elbow.copy(shoulder).addScaledVector(along, upper)
+    wrist.copy(elbow).addScaledVector(second, lower)
     grip.quaternion.copy(qHand)
-    wrist.copy(target).sub(offset.copy(anchor).add(hold).applyQuaternion(qHand))
-    shoulder.copy(S)
-    shoulder.y += 0.002 * sin(2.8 * t)
-    axis.subVectors(wrist, shoulder)
-    // The shoulder blade glides forward before the elbow locks straight.
-    const slack = axis.length() - (upper + lower) * 0.985
-    if (slack > 0) shoulder.addScaledVector(axis.normalize(), Math.min(slack, 0.05))
-    axis.subVectors(wrist, shoulder)
-    const d = THREE.MathUtils.clamp(axis.length(), 0.12, upper + lower - 0.001)
-    axis.normalize()
-    wrist.copy(shoulder).addScaledVector(axis, d)
     grip.position.copy(wrist).add(offset.copy(hold).applyQuaternion(qHand))
-    // Law of cosines. Both elbows hang low, the left one ahead of the ribs.
-    const near = (upper * upper - lower * lower + d * d) / (2 * d)
-    if (right) pole.set(-0.37, -1, 0.78)
-    else {
-      // Use the grip axis of the skinned hand to find a relaxed elbow
-      // on the reach circle. Keep some weight below the wrist on the lift.
-      pole.set(-1, 0, 0).applyQuaternion(qHand)
-      pole.y -= 0.14
-    }
-    pole.addScaledVector(axis, -axis.dot(pole)).normalize()
-    elbow
-      .copy(shoulder)
-      .addScaledVector(axis, near)
-      .addScaledVector(pole, sqrt(Math.max(0, upper * upper - near * near)))
-    along.subVectors(elbow, shoulder)
-    second.subVectors(wrist, elbow)
-    plane.crossVectors(along, second)
-    frame(qUpper, along, plane).multiply(undoUpper)
-    frame(qLower, second, plane).multiply(undoLower)
+
+    qUpper.multiply(undoUpper)
+    qLower.multiply(undoLower)
     qBone.multiplyQuaternions(qHand, undoHand)
     // Share the turn of the wrist along the forearm, as the radius does.
-    second.normalize()
     a.multiplyQuaternions(qBone, inverse.copy(qLower).invert())
     let twist = 2 * Math.atan2(a.x * second.x + a.y * second.y + a.z * second.z, a.w)
     twist = Math.atan2(sin(twist), cos(twist))
@@ -223,9 +296,9 @@ function makeLimb(root, bones, rest, side) {
     joint('upper').quaternion.copy(qUpper)
     a.multiplyQuaternions(qSpin.setFromAxisAngle(second, twist * 0.25), qLower)
     joint('lower').quaternion.multiplyQuaternions(inverse.copy(qUpper).invert(), a)
-    b.multiplyQuaternions(qSpin.setFromAxisAngle(second, twist * 0.7), qLower)
-    joint('twist').quaternion.multiplyQuaternions(inverse.copy(a).invert(), b)
-    joint('hand').quaternion.multiplyQuaternions(inverse.copy(b).invert(), qBone)
+    c.multiplyQuaternions(qSpin.setFromAxisAngle(second, twist * 0.7), qLower)
+    joint('twist').quaternion.multiplyQuaternions(inverse.copy(a).invert(), c)
+    joint('hand').quaternion.multiplyQuaternions(inverse.copy(c).invert(), qBone)
     if (right) {
       thumb.quaternion.setFromUnitVectors(
         ringRest,
@@ -237,8 +310,34 @@ function makeLimb(root, bones, rest, side) {
       joint('little').rotation.z = 0.05 * opening
     } else joint('index').rotation.x = -0.05 * opening
   }
-  return { grip, solve }
+  return { grip, solve, relax, apply }
 }
+
+const up = v(0, 1, 0)
+// Standing by: upper arms hanging just clear of the ribs, elbows bent at a
+// right angle, the tools held in front of the apron.
+export const atRest = {
+  R: {
+    arm: toBody(-0.3, -0.94, 0.16),
+    forearm: toBody(0.3, -0.1, 0.95),
+    turn: 40 * degrees,
+    back: 0.2,
+    tilt: 0,
+  },
+  L: {
+    arm: toBody(0.28, -0.94, 0.3),
+    forearm: toBody(-0.36, 0.3, 0.28),
+    turn: -18 * degrees,
+    back: -0.12,
+    tilt: 0.05,
+  },
+}
+// Where the elbows hang while he works.
+export const poles = { R: toBody(-0.64, -1, 0.33), L: toBody(0.75, -0.8, -0.35) }
+// How the hand carries the shears along the temple.
+export const cut = { angle: 0.125, yaw: 0.04, roll: -1.1 }
+// The comb comes over the crown from behind, in line with the forearm.
+export const combing = { yaw: -0.8, ready: v(-0.1, 0.17, -0.15) }
 
 /** @param rig bones by joint name, and the rest pose written by the studio. */
 export function makeArms(rig) {
@@ -253,38 +352,37 @@ export function makeArms(rig) {
   makeComb(comber.grip, materials)
   const point = v(),
     gate = v(),
-    tip = v(),
-    guide = v()
+    tip = v()
   const cutAnchor = pivot.clone().add(v(0.052 * cos(shearAngle), 0.052 * sin(shearAngle), 0))
   const combAnchor = combGrip.clone().add(v(0.096, -0.026, 0).applyAxisAngle(Z, combAngle))
   const center = v(0.24, 1.383, 0.02)
-  const rest = v()
   /** work: 1 while cutting. At 0 both tools wait low in front of the apron. */
   function update(t, target = center, work = 1) {
-    const idle = 1 - work
     // A pass up the temple, retreat with the blades closed, then sweep the
     // comb over the crown. Reversing the reach starts the next pass.
     const phase = (t + 0.89) % 6.6
     const cutting = 1 - ease((phase - 2.75) / 0.9) + ease((phase - 5.25) / 1.35)
     const pass = ease(phase / 3) - ease((phase - 3.35) / 1.5)
     const feed = 0.5 - 0.5 * cos(tau * phase * 2.1 + 2.7 + 0.5 * sin(2.3 * t))
-    const opening = feed * (1 - ease((phase - 2.68) / 0.25)) * ease(phase / 0.2)
+    const opening = feed * (1 - ease((phase - 2.68) / 0.25)) * ease(phase / 0.2) * work
     const arc = 0.29 + 0.57 * pass + 0.05 * sin(t * 1.51) + 0.045 * sin(0.46 * t)
     const angle = Math.atan2(0.161 * cos(arc), 0.117 * sin(arc))
     cuttingPoint(tip, arc, t, opening)
     gate.set(-0.236 + 0.011 * sin(2 * t), -0.095 + 0.014 * cos(t * 1.61), 0.083)
     point.copy(target).add(gate.lerp(tip, cutting))
-    if (idle) point.lerp(rest.set(0.02, 1.2 + 0.006 * sin(1.7 * t), 0.24), idle)
     blade.rotation.z = -0.318 * opening
     cutter.solve(
       t,
       point,
       cutAnchor,
-      mix(mix(-0.1, angle - shearAngle + 0.11, cutting), -0.15, idle),
-      0.2,
-      mix(mix(-0.3, -0.813, cutting), -0.35, idle) + 0.12 * work * sin(t * 1.6),
-      opening * work,
+      mix(-0.1, angle - shearAngle + cut.angle, cutting),
+      cut.yaw,
+      mix(-0.3, cut.roll, cutting) + 0.12 * sin(t * 1.6),
+      poles.R,
     )
+    const breath = sin(1.57 * t)
+    cutter.relax(t, atRest.R, breath)
+    cutter.apply(work, opening)
     // Let the elbow start the lift before the teeth leave the temple.
     // The wrist rolls back as the comb lifts free of the crown.
     const reach = ease((phase - 2.44) / 0.93) * (1 - ease((phase - 5.02) / 1.15))
@@ -292,22 +390,25 @@ export function makeArms(rig) {
     const stroke = ((phase - 3.18) * tau) / 1.13
     const swing = 0.5 - 0.5 * cos(stroke)
     const rising = ease((sin(stroke) + 0.25) / 0.75)
-    tip.set(-0.022 + 0.034 * swing, 0.18 - 0.03 * rising - 0.006 * swing, -0.063 + 0.094 * swing)
-    guide.set(-0.063 + 0.009 * cos(2 * t), 0.105 + 0.012 * sin(1.9 * t), -0.141)
-    point.copy(target).add(guide.lerp(tip, brushing))
-    const lift = sin(Math.PI * brushing)
-    point.x -= 0.007 * lift
-    point.y += 0.009 * lift
-    if (idle) point.lerp(rest.set(0.1, 1.42 + 0.005 * sin(1.3 * t), -0.04), idle)
+    tip
+      .set(-0.022 + 0.034 * swing, 0.18 - 0.03 * rising - 0.006 * swing, -0.063 + 0.094 * swing)
+      .applyAxisAngle(up, combing.yaw)
+    gate.copy(combing.ready)
+    gate.x += 0.009 * cos(2 * t)
+    gate.y += 0.012 * sin(1.9 * t)
+    point.copy(target).add(gate.lerp(tip, brushing))
+    point.y += 0.012 * sin(Math.PI * brushing)
     comber.solve(
       t,
       point,
       combAnchor,
       mix(0.39, 0.03 + 0.106 * cos(stroke), reach) - combAngle,
-      mix(0.17, 0.21 - 0.16 * swing, reach),
-      mix(-0.19, -0.42 + 0.064 * cos(stroke + 0.35), brushing) - 0.086 * sin(t * 2.85),
-      brushing * rising,
+      combing.yaw + mix(0, 0.08 - 0.16 * swing, reach),
+      mix(-0.19, -0.42 + 0.064 * cos(stroke + 0.35), brushing) - 0.05 * sin(t * 2.85),
+      poles.L,
     )
+    comber.relax(t, atRest.L, sin(1.57 * t - 0.35))
+    comber.apply(work, brushing * rising * work)
   }
   update(0)
   return { root, update }

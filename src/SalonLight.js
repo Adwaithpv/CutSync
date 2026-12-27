@@ -46,6 +46,12 @@ export function makeSalonLight(renderer, camera) {
         float z = clip.x * clip.y / (clip.y - d * (clip.y - clip.x));
         return vec3((p - 0.5) * slope, -1.) * z;
       }
+      // Of both neighbours take the one on the same surface, so outlines
+      // of the arms do not turn into dark teeth.
+      vec3 slopeAt(vec3 p, vec2 s) {
+        vec3 a = positionAt(at + s) - p, b = p - positionAt(at - s);
+        return abs(a.z) < abs(b.z) ? a : b;
+      }
       float contact(vec3 p, vec3 n, float seed) {
         float shadow = 0.;
         float angle = seed * 6.28318;
@@ -64,7 +70,8 @@ export function makeSalonLight(renderer, camera) {
       }
       void main() {
         vec3 p = positionAt(at);
-        vec3 normal = normalize(cross(dFdx(p),dFdy(p)));
+        vec3 normal = normalize(cross(slopeAt(p, vec2(texel.x, 0.)), slopeAt(p, vec2(0., texel.y))));
+        normal = normalize(normal + vec3(0., 0., max(0., .25 - normal.z)));
         vec4 sampleColor = texture2D(image, at);
         if (sampleColor.a <= 0.) { gl_FragColor = vec4(0.); return; }
         vec3 lit = sampleColor.rgb/sampleColor.a;

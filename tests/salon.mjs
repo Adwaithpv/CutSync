@@ -9,6 +9,11 @@ const origin = 'http://127.0.0.1:4811/'
 const errors = []
 async function openShop(fakeLoss = false, viewport = { width: 1200, height: 820 }) {
   const p = await browser.newPage({ serviceWorkers: 'block', viewport })
+  const rigs = new Set()
+  p.on('response', (response) => {
+    const path = new URL(response.url()).pathname
+    if (path.endsWith('.glb') && response.ok()) rigs.add(path)
+  })
   await p.route('**/*', (r) => (r.request().url().startsWith(origin) ? r.continue() : r.abort()))
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
@@ -24,6 +29,11 @@ async function openShop(fakeLoss = false, viewport = { width: 1200, height: 820 
     })
   await p.goto(origin)
   await p.locator('.shopPhoto[data-renderer="' + (fakeLoss ? 'fallback' : 'live') + '"]').waitFor()
+  assert.deepEqual(
+    [...rigs].sort(),
+    fakeLoss ? [] : ['/salon/cast/customer.glb', '/salon/cast/monty.glb'],
+    'Load both character rigs only when WebGL is available',
+  )
   return p
 }
 try {

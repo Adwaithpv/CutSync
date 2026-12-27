@@ -1,9 +1,7 @@
 import * as T from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { makeHead } from './Head3D'
+import { loadCast } from './Cast3D'
+import { cuttingPoint } from './BarberArms3D'
 import { makeChair } from './Chair3D'
-import { makeUniform } from './Uniform3D'
-import { makeArms } from './BarberArms3D'
 import { makeSalonLight } from './SalonLight'
 import { asset } from './runtime'
 
@@ -28,6 +26,7 @@ function makeClippings(scene) {
   )
   strands.frustumCulled = false
   scene.add(strands)
+  const origin = new T.Vector3()
   return (time, head) => {
     const cycle = (time + 0.89) % 6.6
     let n = 0
@@ -42,10 +41,10 @@ function makeClippings(scene) {
           0.05 * sin((time - dt) * 1.51) +
           0.045 * sin(0.46 * (time - dt))
       const angle = i * 3 + dt * (14 + 3 * sin(i))
-      const x =
-        head.x - 0.125 * cos(theta) - dt * (0.094 + 0.075 * sin(i * 3.1)) + 0.009 * sin(i + dt * 19)
-      const y = head.y + 0.165 * sin(theta) - dt * dt * (0.9 + 0.25 * cos(i * 1.74))
-      const z = head.z + 0.04 + dt * (0.15 + 0.08 * cos(i))
+      cuttingPoint(origin, theta, time - dt).add(head)
+      const x = origin.x - dt * (0.094 + 0.075 * sin(i * 3.1)) + 0.009 * sin(i + dt * 19)
+      const y = origin.y - dt * dt * (0.9 + 0.25 * cos(i * 1.74))
+      const z = origin.z + dt * (0.15 + 0.08 * cos(i))
       const len = (0.006 + 0.003 * sin(i * 22)) * Math.min(1, (0.65 - dt) * 6)
       attr.setXYZ(n++, x - len * cos(angle), y - len * sin(angle), z)
       attr.setXYZ(n++, x, y, z)
@@ -57,34 +56,67 @@ function makeClippings(scene) {
   }
 }
 
+/** The painted room, wrapped around the figures, so that chrome, eyes and
+ * skin reflect the same green walls, tube light and window. */
+async function surroundings() {
+  const image = await new T.ImageLoader().loadAsync(asset('salon/panorama.webp'))
+  const size = document.createElement('canvas')
+  size.width = 512
+  size.height = 256
+  const c = size.getContext('2d')
+  c.drawImage(image, 128, 20, 256, 200)
+  // The unseen half mirrors the wall. Edges meet on either side.
+  c.save()
+  c.scale(-1, 1)
+  c.drawImage(image, -128, 20, 256, 200)
+  c.drawImage(image, -640, 20, 256, 200)
+  c.restore()
+  c.fillStyle = '#d8d2bd'
+  c.fillRect(0, 0, 512, 24)
+  c.fillStyle = '#3a2416'
+  c.fillRect(0, 214, 512, 42)
+  // Daylight falls through the shutters on the left, ahead of the chair.
+  const window_ = c.createRadialGradient(0, 78, 4, 0, 78, 46)
+  window_.addColorStop(0, '#fff6df')
+  window_.addColorStop(0.55, '#ffe9b9')
+  window_.addColorStop(1, '#ffe9b900')
+  c.fillStyle = window_
+  c.fillRect(0, 20, 60, 130)
+  const map = new T.CanvasTexture(size)
+  map.colorSpace = T.SRGBColorSpace
+  map.mapping = T.EquirectangularReflectionMapping
+  return map
+}
+
 export async function mountStudio(canvas, onReady, onLost) {
-  const atlas = await new T.TextureLoader().loadAsync(asset('salon/heads.webp'))
-  atlas.colorSpace = T.SRGBColorSpace
-  atlas.anisotropy = 4
-  const renderer = new T.WebGLRenderer({
-    canvas,
+  const small = window.matchMedia('(max-width: 700px)').matches
+  // Fall back immediately on devices without WebGL 2, before downloading
+  // the two rigs or expanding the hair guides into strands.
+  const context = canvas.getContext('webgl2', {
     alpha: true,
     antialias: false, // The lighting pass owns the multisampled target.
     powerPreference: 'high-performance',
   })
+  if (!context) throw new Error('WebGL 2 unavailable')
+  const [cast, room] = await Promise.all([loadCast({ small }), surroundings()])
+  const renderer = new T.WebGLRenderer({ canvas, context, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(30, 1, 0.1, 20)
   const lighting = makeSalonLight(renderer, camera)
-  const env = new RoomEnvironment()
   const pmrem = new T.PMREMGenerator(renderer)
-  const envMap = pmrem.fromScene(env, 0.03)
+  const envMap = pmrem.fromEquirectangular(room)
   scene.environment = envMap.texture
-  scene.environmentIntensity = 0.26
+  scene.environmentIntensity = 0.5
   pmrem.dispose()
-  env.dispose()
-  const sky = new T.HemisphereLight(0xd9f1fa, 0xa6775d, 1.08)
-  const key = new T.DirectionalLight(0xffedda, 2.16)
+  room.dispose()
+  const sky = new T.HemisphereLight(0xf3f0e6, 0xa6775d, 0.95)
+  const key = new T.DirectionalLight(0xffe9cc, 2.75)
   key.position.set(-2.85, 3.58, 2.15)
   key.target.position.set(0, 1.36, 0)
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.mapSize.setScalar(small ? 1024 : 2048)
   Object.assign(key.shadow.camera, {
     near: 0.4,
     far: 7,
@@ -93,25 +125,20 @@ export async function mountStudio(canvas, onReady, onLost) {
     top: 0.96,
     bottom: -0.96,
   })
-  key.shadow.normalBias = 0.0035
+  key.shadow.normalBias = 0.009
   key.shadow.bias = -0.00022
   const rim = new T.DirectionalLight(0xffdfa6, 2.42)
   rim.position.set(-1, 2.6, -1.65)
-  const fill = new T.DirectionalLight(0xb9e4ef, 0.43)
-  fill.position.set(2.7, 2, 1.2)
+  const fill = new T.DirectionalLight(0xe6eee4, 0.95)
+  fill.position.set(2.1, 1.9, 2.6)
   scene.add(sky, key, key.target, rim, fill)
-  const chair = makeChair(),
-    uniform = makeUniform(atlas),
-    arms = makeArms()
+  // The hair is lit by its own shader, from the same lamps.
+  scene.userData.lights = { key, rim, fill, sky }
+  const chair = makeChair()
   const clippings = makeClippings(scene)
-  const monty = makeHead(0, atlas),
-    client = makeHead(1, atlas)
-  scene.add(chair.root, uniform.root, arms.root, monty.root, client.root)
-  chair.root.position.set(0.24, 0, 0.02)
-  uniform.root.position.set(-0.31, 0, -0.17)
-  uniform.root.rotation.y = 0.48
+  scene.add(chair, cast.barber, cast.guest)
+  chair.position.set(0.24, 0, 0.02)
   const pivot = new T.Vector3(0.24, 1.383, 0.02)
-  const armTarget = new T.Vector3()
   const center = new T.Vector3(0, 1.449, 0)
   let x = 0,
     y = 0,
@@ -141,40 +168,9 @@ export async function mountStudio(canvas, onReady, onLost) {
       distance * cos(angle),
     )
     camera.lookAt(center)
-    // Inhale, settle back into the chair, turn slightly toward the mirror.
-    const nod = sin(t * 1.65),
-      look = 0.5 + 0.5 * sin(t * 0.84)
-    chair.root.rotation.y = -0.044 + 0.043 * cos(0.8 * t)
-    client.root.position.copy(pivot)
-    client.root.position.y += 0.0027 * nod
-    client.root.rotation.set(
-      -0.085 + 0.043 * nod,
-      -0.04 - 0.135 * look,
-      -0.052 + 0.04 * sin(t * 1.07),
-      'YXZ',
-    )
-    const action = 0.5 + 0.5 * cos((2 * Math.PI * t) / 6.6 - 0.44)
-    const lean = 0.016 * action - 0.007,
-      lift = 0.002 * sin(t * 2.3)
-    uniform.root.position.set(-0.31 + lean, lift, -0.17 + lean * 0.7)
-    arms.root.position.set(lean, lift, lean * 0.7)
-    monty.root.position.set(
-      -0.296 + 0.017 * action + lean,
-      1.693 - 0.007 * action + 0.005 * sin(2.3 * t),
-      -0.143 + 0.016 * action,
-    )
-    monty.root.rotation.set(
-      0.163 + 0.115 * action + 0.032 * sin(2.32 * t),
-      0.381 + 0.169 * action,
-      -0.036 + 0.045 * sin(t * 1.23),
-      'YXZ',
-    )
-    chair.update(t)
-    uniform.update(t)
-    arms.update(t, armTarget.copy(client.root.position).sub(arms.root.position))
-    clippings(t, client.root.position)
-    monty.update(t)
-    client.update(t)
+    cast.update(t, pivot)
+    chair.rotation.y = cast.guest.rotation.y
+    clippings(t, pivot)
     lighting.render(scene)
   }
   function tick(now) {
@@ -256,10 +252,13 @@ export async function mountStudio(canvas, onReady, onLost) {
     canvas.removeEventListener('webglcontextlost', lost)
     canvas.removeEventListener('webglcontextrestored', restored)
     const materials = new Set()
+    const skeletons = new Set()
     scene.traverse((obj) => {
       obj.geometry?.dispose()
+      if (obj.skeleton) skeletons.add(obj.skeleton)
       if (obj.material) materials.add(obj.material)
     })
+    for (const skeleton of skeletons) skeleton.dispose()
     for (const mat of materials) {
       for (const val of Object.values(mat)) if (val?.isTexture) val.dispose()
       mat.dispose()

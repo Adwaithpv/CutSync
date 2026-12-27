@@ -160,7 +160,7 @@ async function run() {
     await click('Monty’s cut map')
     await click('Next area', dialog)
     assert.match(await dialog.locator('.mapDetail').innerText(), /Short hair reaches high/)
-    assert.match(await dialog.locator('[lang="en-IN"]').innerText(), /high on the sides/)
+    assert.match(await dialog.locator('[lang="en-IN"]').innerText(), /until very high up/)
     await click('Show Skin fade', dialog)
     assert.match(await dialog.innerText(), /Skip the zero guard/)
     await click('Show Fringe', dialog)

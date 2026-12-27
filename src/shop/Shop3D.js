@@ -31,12 +31,22 @@ const shots = {
   cut: { at: [0.1, 1.5, 0], size: [1.5, 0.86], yaw: 0.2, pitch: 0.03 },
   preview: { at: [MIRROR.x, MIRROR.y, MIRROR.z], size: [1.78, 1.28], peek: [-0.34, -0.12] },
   barber: { at: [CHAIR.x, 1.435, 0], size: [0.72, 0.62], yaw: 0.0, pitch: 0.03 },
+  face: { at: [CHAIR.x, 1.4, 0], size: [0.56, 0.5], yaw: 0 },
   check: { at: [0.12, 1.45, 0], size: [1.1, 0.7], yaw: 0.12, pitch: 0.04 },
   done: { at: [0.1, 1.42, 0], size: [1.4, 0.84], yaw: 0.1, pitch: 0.0 },
   saved: { at: [2.7, 1.12, -1.2], size: [1.6, 0.9], yaw: -0.12, pitch: 0.14 },
 }
 // How far the chair turns so that the barber can show each part.
-const turns = { top: 0.35, sides: 1.25, skin: 1.45, fringe: 0.05, neck: 2.72 }
+const turns = {
+  top: 0.35,
+  sides: 1.25,
+  skin: 1.45,
+  fringe: 0.05,
+  neck: 2.72,
+  front: 0,
+  side: 1.4,
+  back: 3.05,
+}
 const checks = [0, 1.2, 0.1, -2.6, 0]
 
 const columns = (n) => (n <= 3 ? max(2, n) : n === 4 ? 2 : n <= 6 ? 3 : 4)
@@ -188,8 +198,9 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onPr
     if (page === 'style') return tall ? shots.styleTall : shots.style
     if (page === 'preview') return tall ? shots.mirrorTall : shots.preview
     if (page === 'saved') return shots.saved
-    if (step === 4) return shots.done
-    if (step) return shots.check
+    if (!field && step === 4) return shots.done
+    if (!field && step) return shots.check
+    if (state.visit && tall && field) return { ...shots.face, pitch: field === 'top' ? 0.3 : 0.03 }
     if (field === 'top') return { ...shots.barber, pitch: 0.3 }
     return shots.barber
   }
@@ -376,7 +387,7 @@ export async function mountShop(canvas, { onReady, onLost, onPick, onHover, onPr
     if (!dragging) spin = damp(spin, 0, dragged ? 0.25 : 3, dt)
     turn = damp(turn, turnFor(), 4, dt)
     // Then show both sides, slowly.
-    const sway = finished ? 0.55 * sin((reveal - 2.5) * 0.6) * smooth(2.5, 4, reveal) : 0
+    const sway = finished && !state.field ? 0.55 * sin((reveal - 2.5) * 0.6) * smooth(2.5, 4, reveal) : 0
     const angle = turn + spin + about * smooth(0, 0.6, reveal) + sway
     const cutting = busy || (page === 'barber' && state.step > 0 && state.step < 4 && !state.field)
     work = damp(work, cutting ? 1 : 0, 4.5, dt)

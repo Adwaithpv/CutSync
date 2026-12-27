@@ -11,7 +11,7 @@
     "start": "node server/index.mjs",
     "dev": "node server/index.mjs --dev",
     "test": "node --test src/arms.test.js src/scan.test.js src/hair.test.js src/plan.test.js server/sarvam.test.mjs server/social.test.mjs src/social.test.js",
-    "test:ui": "node tests/salon.mjs && node tests/angles.mjs && node tests/angle-camera.mjs && node tests/studio.cjs && node tests/recommendation.mjs && node tests/hair-fit.mjs && node tests/guide.cjs && node tests/monty.cjs && node tests/references.cjs && node tests/sarvam-ui.mjs",
+    "test:ui": "node tests/salon.mjs && node tests/picture.mjs && node tests/angles.mjs && node tests/angle-camera.mjs && node tests/studio.cjs && node tests/recommendation.mjs && node tests/hair-fit.mjs && node tests/guide.cjs && node tests/monty.cjs && node tests/references.cjs && node tests/sarvam-ui.mjs",
     "setup": "node server/setup.mjs"
   },
   "dependencies": {

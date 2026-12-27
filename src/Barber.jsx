@@ -20,7 +20,8 @@ import {
   Armchair,
 } from 'lucide-react'
 import { fields, langs, nativeLangs, readFile, request } from './data'
-import { localLines, localChecks, localConsult, detectConflict } from './plan'
+import { HaircutView, PartIcon } from './BarberView'
+import { localLines, localParts, localChecks, localConsult, detectConflict } from './plan'
 import { localHairNote } from './hairNotes'
 import { Dialog, Info } from './components'
 import Voice from './Voice'
@@ -485,10 +486,37 @@ export default function Barber({
   )
   const audioNote =
     extra?.[language]?.note || localHairNote(cut, a.used) || (a.used === english ? plan.note : '')
+  const parts = localParts(a.used)
   const checking = step > 0 && step < 4
   // Pointing at a line of the plan turns the chair to that part of the head.
   const [pointed, point] = useState(null)
-  useStage({ field: step ? null : pointed })
+  const photos = {
+    finish: cut.finish,
+    preview: !cut.preview?.original && cut.preview?.image,
+    extra: cut.extra,
+    reference: cut.style.src,
+    original: cut.source,
+  }
+  // In the salon the picture stays in view until the finished cut is revealed.
+  const [view, setView] = useState(step === 4 && !cut.finish ? null : active)
+  useEffect(() => {
+    if (visit && step !== 4) setView(active)
+  }, [visit])
+  useEffect(() => {
+    if (step === 4) setView(cut.finish ? 'finish' : null)
+  }, [step, cut.finish])
+  useEffect(() => {
+    if (cut.extra) setView('extra')
+  }, [cut.extra])
+  const turned = photos[view] ? null : view
+  useStage({
+    field: visit ? (step ? turned : pointed && !photos[view] ? pointed : turned) : step ? null : pointed,
+  })
+  function show(next) {
+    setView(next)
+    play('tap')
+    if (photos[next]) setActive(next)
+  }
   const panel = useRef(null)
   const approval = useRef(null)
   const previousStep = useRef(step)
@@ -515,6 +543,16 @@ export default function Barber({
           </g>
         ))}
       </svg>
+      {visit && (
+        <HaircutView
+          photos={photos}
+          view={view}
+          choose={show}
+          language={a.used}
+          later={cut.advice?.ready === false}
+          enlarge={() => setModal('photo')}
+        />
+      )}
       <div className={'barberGrid' + (step ? ' inProgress' : '')}>
         <div className="barberVisual">
           <button className="cardPhoto" aria-label="Enlarge haircut" onClick={() => setModal('photo')}>
@@ -820,17 +858,25 @@ export default function Barber({
           {a.lines.map((l, i) => (
             <button
               key={i}
-              className="planLine"
+              className={'planLine' + (visit && view === options[i] ? ' shown' : '')}
               data-tag={options[i]}
               onPointerEnter={(e) => e.pointerType !== 'touch' && point(options[i])}
               onPointerLeave={() => point(null)}
               onFocus={() => point(options[i])}
               onBlur={() => point(null)}
-              onClick={() => openEditor(options[i])}
+              onClick={() => (visit ? show(options[i]) : openEditor(options[i]))}
             >
+              {visit && <PartIcon part={options[i]} value={plan[options[i]]} />}
               <span>
                 <i aria-hidden="true">{i + 1}</i>
-                {labels[i]}
+                {visit ? (
+                  <b lang={a.used}>
+                    {parts[i]}{' '}
+                    {a.used !== english && <small lang={english}>{localParts(english)[i]}</small>}
+                  </b>
+                ) : (
+                  labels[i]
+                )}
               </span>
               <div>
                 <strong lang={a.used}>{l}</strong>

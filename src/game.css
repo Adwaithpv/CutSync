@@ -2703,7 +2703,7 @@
   }
 }
 @media screen and (min-width: 900px) and (min-aspect-ratio: 21/20) and (max-height: 760px) {
-  .studioScreen .barber[data-visit='true'] .planLine :is([lang='kn-IN'], [lang='ta-IN']) {
+  .studioScreen .barber[data-visit='true'] .planLine :is([lang='kn-IN'], [lang='ta-IN'], [lang='gu-IN'], [lang='pa-IN'], [lang='or-IN']) {
     font-size: 12.5px;
     line-height: 1.25;
   }

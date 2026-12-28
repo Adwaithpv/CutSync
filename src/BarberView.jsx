@@ -87,6 +87,9 @@ const words = {
   hi: { cut: 'कटिंग', later: 'बाद में', angle: 'फ़ोटो', front: 'आगे', side: 'बगल', back: 'पीछे', reference: 'नमूना', original: 'अभी', finish: 'पूरा', model: 'मॉडल पर दिखाया है' }, // prettier-ignore
   kn: { cut: 'ಕಟಿಂಗ್', later: 'ನಂತರ', angle: 'ಫೋಟೋ', front: 'ಮುಂದೆ', side: 'ಬದಿ', back: 'ಹಿಂದೆ', reference: 'ಮಾದರಿ', original: 'ಈಗ', finish: 'ಮುಗಿದಿದೆ', model: 'ಮಾಡೆಲ್ ಮೇಲೆ ತೋರಿಸಿದೆ' }, // prettier-ignore
   ta: { cut: 'கட்டிங்', later: 'பிறகு', angle: 'போட்டோ', front: 'முன்', side: 'பக்கம்', back: 'பின்', reference: 'மாதிரி', original: 'இப்போது', finish: 'முடிந்தது', model: 'மாடலில் காட்டப்படுகிறது' }, // prettier-ignore
+  gu: { cut: 'કટિંગ', later: 'પછી', angle: 'ફોટો', front: 'આગળ', side: 'બાજુ', back: 'પાછળ', reference: 'નમૂનો', original: 'અત્યારે', finish: 'પૂરું', model: 'મોડેલ પર બતાવ્યું છે' }, // prettier-ignore
+  pa: { cut: 'ਕਟਿੰਗ', later: 'ਬਾਅਦ ਵਿੱਚ', angle: 'ਫ਼ੋਟੋ', front: 'ਅੱਗੇ', side: 'ਪਾਸਾ', back: 'ਪਿੱਛੇ', reference: 'ਨਮੂਨਾ', original: 'ਹੁਣ', finish: 'ਪੂਰਾ', model: 'ਮਾਡਲ ਉੱਤੇ ਦਿਖਾਇਆ ਹੈ' }, // prettier-ignore
+  or: { cut: 'କଟିଂ', later: 'ପରେ', angle: 'ଫଟୋ', front: 'ସାମ୍ନା', side: 'ପାଖ', back: 'ପଛ', reference: 'ନମୁନା', original: 'ଏବେ', finish: 'ସରିଲା', model: 'ମଡେଲ ଉପରେ ଦେଖାଯାଇଛି' }, // prettier-ignore
 }
 
 /** The haircut, large. Photos come first and the 3D customer turns to show

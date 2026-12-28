@@ -325,9 +325,9 @@ export function Compare({ cut, onPhoto, onExpand, loading, expanded = false, onF
       </div>
       {!expanded && (
         <div className="imageActions">
-          <button onClick={onPhoto} className="photoUpload">
+          <button onClick={onPhoto} className="photoUpload" aria-label="Change photo" title="Change photo">
             <Camera />
-            Change photo
+            <span>Change photo</span>
           </button>
           <div className="group">
             {result && (

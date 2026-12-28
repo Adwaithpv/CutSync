@@ -567,8 +567,13 @@ export default function Barber({
     const target = step ? panel.current : approval.current
     if (!target) return
     target.focus({ preventScroll: true })
-    target.scrollIntoView({
-      block: 'nearest',
+    // From the top when the panel fits there, so the heading is never cut in half.
+    const shell = target.closest('.screenScroll')
+    const room = shell.getBoundingClientRect()
+    const box = target.getBoundingClientRect()
+    const fits = box.bottom - room.top + shell.scrollTop <= shell.clientHeight
+    shell.scrollTo({
+      top: fits ? 0 : box.top - room.top + shell.scrollTop - 14,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   }, [step])

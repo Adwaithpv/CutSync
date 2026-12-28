@@ -99,7 +99,7 @@ export function Header({ page, go, settings, saved, config, unlocked, busy, resu
           ) : (
             <button aria-label="Saved cuts" className="savedAccess" onClick={() => go('saved')}>
               <Bookmark fill={saved.length ? 'currentColor' : 'none'} />
-              Saved cuts
+              <span>Saved cuts</span>
               {saved.length > 0 && <small>{saved.length}</small>}
             </button>
           )}

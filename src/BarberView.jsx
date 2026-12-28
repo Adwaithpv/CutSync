@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Expand } from 'lucide-react'
 
 const skin = '#e9b184',
@@ -95,6 +95,15 @@ export function HaircutView({ photos, view, choose, language, enlarge, later }) 
   const word = words[language.split('-')[0]] || words.en
   const name = { preview: later ? 'later' : 'cut', extra: 'angle' }
   const src = photos[view]
+  const tabs = useRef(null)
+  // On a narrow phone the row scrolls: keep the chosen view in sight.
+  useEffect(() => {
+    const row = tabs.current
+    const on = row.querySelector('[aria-pressed="true"]')
+    if (!on) return
+    row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2
+    row.scrollTop = on.offsetTop - (row.clientHeight - on.offsetHeight) / 2
+  }, [view, language])
   const tab = (id, label, image) => (
     <button key={id} data-view={id} aria-pressed={view === id} onClick={() => choose(id)}>
       {image && <img src={image} alt="" />}
@@ -115,7 +124,7 @@ export function HaircutView({ photos, view, choose, language, enlarge, later }) 
           {word.model}
         </span>
       )}
-      <div className="viewTabs" role="group" aria-label="Views of the haircut">
+      <div ref={tabs} className="viewTabs" role="group" aria-label="Views of the haircut">
         {photo('finish')}
         {!later && photo('preview')}
         {photo('extra')}

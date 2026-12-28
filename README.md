@@ -33,7 +33,7 @@ A saved plan opens without a signal, and your photo stays on your device unless 
 | **Sarvam 105B** | Translates it with the haircut in mind, so that “zero” is never lost, and sums it up |
 | **Prism** | Decides which part of the plan the sentence would change and whether that goes against it. If it isn't sure, CutSync asks |
 | **Bulbul v3** | Reads the plan and the translation aloud |
-| **Mayura and Sarvam Translate** | Translate notes and other text in seven Indian languages and English |
+| **Mayura and Sarvam Translate** | Translate notes and other text in ten Indian languages and English |
 | **Gemma 4 on Token Factory** | Gives a second opinion on your hair and on which cut suits you, only if you agree to share the photos |
 
 The sample talk and the plan voices are real Sarvam replies, recorded once so that everyone can try them for free. To speak for yourself, add your own key under **Settings**. The [Sarvam notes](server/SARVAM.md) explain each request.

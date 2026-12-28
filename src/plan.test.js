@@ -17,6 +17,9 @@ test('each combination gives five translated lines and three questions, without 
     ['hi-IN', /[ऀ-ॿ]/],
     ['kn-IN', /[ಀ-೿]/],
     ['ta-IN', /[஀-௿]/],
+    ['gu-IN', /[઀-૿]/],
+    ['pa-IN', /[਀-੿]/],
+    ['or-IN', /[଀-୿]/],
   ]) {
     const questions = localChecks(lang)
     assert.equal(questions.length, 3)
@@ -54,6 +57,9 @@ test('a zero proposal is flagged, never silently applied', () => {
     'Can we go for a skin fade?',
     'ஜீரோ போடலாமா?',
     'ಜೀರೋ ಮಾಡೋಣವಾ?',
+    'ઝીરો મશીન લગાવું?',
+    'ਜ਼ੀਰੋ ਮਸ਼ੀਨ ਦੇ ਨਾਲ ਕਰਾਂ?',
+    'ଜିରୋ ମେସିନ ଲଗାଇବି?',
   ]) {
     const result = localConsult(phrase, plan, 'barber')
     assert.deepEqual(result.changes, { skin: true }, phrase)
@@ -75,6 +81,12 @@ test('negatives don’t enable a skin fade', () => {
     'No skin fade or zero',
     'ಸೈಡ್ ಜೀರೋ ಬೇಡ',
     'ஜீரோ வேண்டாம்',
+    'ઝીરો ન કરશો',
+    'ઝીરો નહીં',
+    'ਜ਼ੀਰੋ ਨਾ ਲਗਾਓ',
+    'ਉਸਤਰਾ ਨਹੀਂ',
+    'ଜିରୋ କରନ୍ତୁ ନାହିଁ',
+    'ଚମଡ଼ା ଦେଖାଯିବା ଉଚିତ ନୁହେଁ',
     'Skin dikhni nahi chahiye',
   ]) {
     const result = localConsult(phrase, { ...plan, skin: true })

@@ -1,5 +1,5 @@
-// Records what CutSync says without a key: every fixed line of a plan in four
-// languages, and one sample talk at the chair. All replies come from Sarvam and
+// Records what CutSync says without a key: every fixed line of a plan in every
+// built-in language, and one sample talk at the chair. All replies come from Sarvam and
 // are stored as they arrive. Needs SARVAM_API_KEY in .env, and ffmpeg.
 //   node studio/voices.mjs          records only what is missing
 //   node studio/voices.mjs --talk   records the talk again
@@ -8,14 +8,14 @@ import 'dotenv/config'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { fields, styles } from '../src/data.js'
+import { fields, nativeLangs, styles } from '../src/data.js'
 import { demoHair, guidance, hairProfile } from '../src/hair.js'
 import { notes } from '../src/hairNotes.js'
 import { localChecks, localLines } from '../src/plan.js'
 import { sarvam } from '../server/sarvam.mjs'
 
 const out = 'public/voices/'
-const languages = ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN']
+const languages = nativeLangs
 const key = process.env.SARVAM_API_KEY?.trim()
 const old = existsSync(out + 'index.json') ? JSON.parse(readFileSync(out + 'index.json', 'utf8')) : {}
 

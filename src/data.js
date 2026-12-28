@@ -166,15 +166,16 @@ export const langs = {
   'hi-IN': 'हिन्दी',
   'kn-IN': 'ಕನ್ನಡ',
   'ta-IN': 'தமிழ்',
+  'gu-IN': 'ગુજરાતી',
+  'pa-IN': 'ਪੰਜਾਬੀ',
+  'or-IN': 'ଓଡ଼ିଆ',
   'te-IN': 'తెలుగు',
   'ml-IN': 'മലയാളം',
   'bn-IN': 'বাংলা',
   'mr-IN': 'मराठी',
-  'gu-IN': 'ગુજરાતી',
-  'pa-IN': 'ਪੰਜਾਬੀ',
-  'or-IN': 'ଓଡ଼ିଆ',
 }
-export const nativeLangs = Object.keys(langs).slice(0, 4)
+// The app itself knows a plan in these. The others are translated by Sarvam.
+export const nativeLangs = Object.keys(langs).slice(0, 7)
 export function download(url, filename) {
   const a = document.createElement('a')
   a.download = filename

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { styles } from './data.js'
+import { nativeLangs, styles } from './data.js'
 import { demoHair, guidance, hairProfile } from './hair.js'
 import { noteText } from './hairNotes.js'
 import { localLines } from './plan.js'
@@ -12,7 +12,7 @@ const folder = 'public/voices/'
 const pack = JSON.parse(readFileSync(folder + 'index.json', 'utf8'))
 
 test('every fixed line has a recording in every built-in language', () => {
-  for (const language of ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN'])
+  for (const language of nativeLangs)
     for (const line of fixedLines(language)) {
       const [file, ...more] = pieces(line, language, pack) || []
       assert.ok(file, 'Run node studio/voices.mjs. Missing in ' + language + ': ' + line)

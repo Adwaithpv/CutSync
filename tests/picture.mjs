@@ -60,7 +60,7 @@ try {
     [1440, 830],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const language of ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN']) {
+    for (const language of ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN', 'gu-IN', 'pa-IN', 'or-IN']) {
       await page.locator('.languages select').last().selectOption(language)
       await page.locator(`.planLine strong[lang="${language}"]`).first().waitFor()
       const cut = await page.evaluate(() => {

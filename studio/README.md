@@ -18,7 +18,7 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 
 ## Voices
 
-`node studio/voices.mjs` records every plan line that has no recording yet, in English, Hindi, Kannada and Tamil, and removes recordings that are no longer used. It needs `SARVAM_API_KEY` in `.env`, uses paid Sarvam credits and needs `ffmpeg`. Add `--plan` to list the missing lines without sending anything, or `--talk` to record the sample talk again. Run it after changing a sentence in `src/plan.js` or `src/hairNotes.js`, or `npm test` will name the missing line.
+`node studio/voices.mjs` records every plan line that has no recording yet, in English, Hindi, Kannada, Tamil, Gujarati, Punjabi and Odia, and removes recordings that are no longer used. It needs `SARVAM_API_KEY` in `.env`, uses paid Sarvam credits and needs `ffmpeg`. Add `--plan` to list the missing lines without sending anything, or `--talk` to record the sample talk again. Run it after changing a sentence in `src/plan.js` or `src/hairNotes.js`, or `npm test` will name the missing line.
 
 ## Radio
 

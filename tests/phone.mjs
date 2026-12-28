@@ -90,7 +90,7 @@ try {
   await look('preview')
   await tap('Create barber plan')
   await tap('I’m at the salon')
-  for (const language of ['kn-IN', 'ta-IN', 'hi-IN']) {
+  for (const language of ['kn-IN', 'ta-IN', 'gu-IN', 'pa-IN', 'or-IN', 'hi-IN']) {
     await page.locator('.languages select').last().selectOption(language)
     await page.locator(`.viewTabs span[lang="${language}"]`).first().waitFor()
     await look('salon ' + language, true)

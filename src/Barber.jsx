@@ -14,11 +14,14 @@ import {
   Printer,
   Camera,
   ImagePlus,
+  Images,
   CheckCheck,
   Expand,
   ChevronRight,
   Pencil,
   Armchair,
+  Ellipsis,
+  Map as MapIcon,
 } from 'lucide-react'
 import { fields, langs, nativeLangs, readFile, request } from './data'
 import { HaircutView, PartIcon } from './BarberView'
@@ -35,11 +38,22 @@ import { demo } from './preview'
 import { useStage } from './shop/stage'
 import { play } from './shop/sound'
 import { handover, useScreenOn } from './visit'
+import { chairWord } from './chair'
 import './handoff.css'
 
 const labels = ['Top', 'Sides', 'Skin fade', 'Fringe', 'Neckline']
 const options = Object.keys(fields)
 const english = 'en-IN'
+/** A word for both: the barber's large, the customer's small beneath it. */
+function Both({ word, first, second }) {
+  const [a, b] = [chairWord(word, first), chairWord(word, second)]
+  return (
+    <span className="both">
+      <strong lang={a.lang}>{a.text}</strong>{' '}
+      {a.lang !== b.lang && <small lang={b.lang}>{b.text}</small>}
+    </span>
+  )
+}
 function PlanEdit({ cut, apply, close, field }) {
   const selected = useRef(null)
   useEffect(() => {
@@ -381,9 +395,11 @@ export default function Barber({
     [active, setActive] = useState(
       cut.finish && cut.step === 4
         ? 'finish'
-        : cut.advice?.original || cut.advice?.ready === false
-          ? 'original'
-          : 'preview',
+        : cut.quick
+          ? 'reference'
+          : cut.advice?.original || cut.advice?.ready === false
+            ? 'original'
+            : 'preview',
     ),
     [editField, setEditField] = useState(null),
     [pending, setPending] = useState(false),
@@ -399,6 +415,14 @@ export default function Barber({
       ['top', 'sides', 'fringe', 'neck'].some(
         (key) => plan[key] !== (cut.advice?.plan || cut.style)[key],
       ))
+  // Nothing beside the picture and the steps, unless it changes what to do.
+  const quiet =
+    visit &&
+    !editedLook &&
+    !cut.references?.length &&
+    !cut.extra &&
+    !cut.finish &&
+    (!cut.advice || (cut.advice.ready && !cut.advice.original))
   const close = () => setModal('')
   const activeImg = {
     preview: cut.preview?.image || cut.source,
@@ -412,7 +436,13 @@ export default function Barber({
     for (const k of ['extra', 'finish'])
       if (cut[k] !== last.current[k]) {
         setActive(
-          cut[k] ? k : cut.advice?.original || cut.advice?.ready === false ? 'original' : 'preview',
+          cut[k]
+            ? k
+            : cut.quick
+              ? 'reference'
+              : cut.advice?.original || cut.advice?.ready === false
+                ? 'original'
+                : 'preview',
         )
         last.current[k] = cut[k]
       }
@@ -490,7 +520,11 @@ export default function Barber({
   const choose = (role) => (
     <label className="lang">
       <span>{role === 'barber' ? 'Barber' : 'Customer'}</span>
-      <select value={person[role]} onChange={(e) => setPerson({ ...person, [role]: e.target.value })}>
+      <select
+        aria-label={(role === 'barber' ? 'Barber' : 'Customer') + '’s language'}
+        value={person[role]}
+        onChange={(e) => setPerson({ ...person, [role]: e.target.value })}
+      >
         {Object.entries(langs).map(([k, v]) => (
           <option key={k} value={k} disabled={!config.enabled && !nativeLangs.includes(k)}>
             {v}
@@ -500,6 +534,7 @@ export default function Barber({
       </select>
     </label>
   )
+  const both = (word) => <Both word={word} first={a.used} second={b.used} />
   const audioNote =
     extra?.[language]?.note || localHairNote(cut, a.used) || (a.used === english ? plan.note : '')
   const parts = localParts(a.used)
@@ -521,7 +556,8 @@ export default function Barber({
     preview: !cut.preview?.original && cut.preview?.image,
     extra: cut.extra,
     reference: cut.style.src,
-    original: cut.source,
+    // Picked in the chair: there is no photo of the customer to compare with.
+    original: !cut.quick && cut.source,
   }
   // In the salon the picture stays in view until the finished cut is revealed.
   const [view, setView] = useState(step === 4 && !cut.finish ? null : active)
@@ -578,6 +614,28 @@ export default function Barber({
     })
   }, [step])
 
+  /** All a barber needs under the thumb. Everything else is behind More. */
+  const answers = (text, agree) => (
+    <div className="chairBtns" role="group" aria-label="Answers">
+      <Voice
+        className="listen"
+        text={pending ? '' : text}
+        language={a.used}
+        cfg={config}
+        notify={notify}
+        label={both}
+      />
+      <button className="outline talk" onClick={() => setModal('talk')}>
+        <MessageCircle />
+        {both('talk')}
+      </button>
+      <button className="primary ok" ref={approval} disabled={pending} onClick={agree}>
+        <CheckCheck />
+        {both('ok')}
+      </button>
+    </div>
+  )
+
   return (
     <main className="barber handoff" data-step={step} data-visit={visit}>
       <svg className="leaders" aria-hidden="true">
@@ -599,7 +657,7 @@ export default function Barber({
         />
       )}
       <div className={'barberGrid' + (step ? ' inProgress' : '')}>
-        <div className="barberVisual">
+        <div className={'barberVisual' + (quiet ? ' quiet' : '')}>
           <button className="cardPhoto" aria-label="Enlarge haircut" onClick={() => setModal('photo')}>
             <img alt="Haircut to show barber" src={activeImg || cut.source} />
             <span>
@@ -620,7 +678,7 @@ export default function Barber({
               const src = {
                 preview: !cut.preview?.original && cut.preview?.image,
                 reference: cut.style.src,
-                original: cut.source,
+                original: !cut.quick && cut.source,
                 extra: cut.extra,
                 finish: cut.finish,
               }[k]
@@ -637,10 +695,12 @@ export default function Barber({
                 </button>
               )
             })}
-            <button onClick={() => onExtra('extra')} title="Add or replace side or back view">
-              <ImagePlus />
-              Angle
-            </button>
+            {!visit && (
+              <button onClick={() => onExtra('extra')} title="Add or replace side or back view">
+                <ImagePlus />
+                Angle
+              </button>
+            )}
           </div>
           {(active === 'finish' || active === 'extra') && (
             <button
@@ -653,7 +713,7 @@ export default function Barber({
           )}
           <div className="row photoHeading">
             <h2>{cut.advice?.title || cut.style.name}</h2>
-            {!cut.references?.length && (
+            {!visit && !cut.references?.length && (
               <button
                 className="textBtn addBoard"
                 aria-label="Add a Pinterest or Instagram reference"
@@ -699,23 +759,36 @@ export default function Barber({
             }
           >
             <div className="group tools">
-              <button
-                className="outline small returnPreview"
-                onClick={onBack}
-                aria-label="Back to preview"
-                title="Back to preview"
-              >
-                <ArrowLeft />
-                <span>Back to preview</span>
-              </button>
-              <button
-                className="outline small print"
-                aria-label="Print or save PDF"
-                title="Print or save PDF"
-                onClick={() => window.print()}
-              >
-                <Printer />
-              </button>
+              {visit ? (
+                <button
+                  className="outline small moreTools"
+                  aria-haspopup="dialog"
+                  onClick={() => setModal('more')}
+                >
+                  <Ellipsis />
+                  More
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="outline small returnPreview"
+                    onClick={onBack}
+                    aria-label="Back to preview"
+                    title="Back to preview"
+                  >
+                    <ArrowLeft />
+                    <span>Back to preview</span>
+                  </button>
+                  <button
+                    className="outline small print"
+                    aria-label="Print or save PDF"
+                    title="Print or save PDF"
+                    onClick={() => window.print()}
+                  >
+                    <Printer />
+                  </button>
+                </>
+              )}
               {step !== 4 && !visit && cut.id && (
                 <button
                   className="outline small savePlan"
@@ -730,21 +803,16 @@ export default function Barber({
             </div>
           </Heading>
           <div className="languages">
-            {choose('customer')}
+            {!visit && choose('customer')}
             <Languages aria-hidden="true" />
             {choose('barber')}
           </div>
           {step === 0 && (
             <p className="handover">
               {visit ? (
-                <>
-                  <strong lang={handover[language] ? language : english}>
-                    {handover[language] || handover[english]}
-                  </strong>
-                  {language !== person.customer && handover[person.customer] && (
-                    <span lang={person.customer}>{handover[person.customer]}</span>
-                  )}
-                </>
+                <strong lang={handover[language] ? language : english}>
+                  {handover[language] || handover[english]}
+                </strong>
               ) : (
                 'Check each line now, while you have time. At the salon, your barber can read it or hear it in their language.'
               )}
@@ -775,14 +843,6 @@ export default function Barber({
                     </li>
                   ))}
                 </ol>
-                {checking && (
-                  <Voice
-                    text={pending ? '' : a.checks[step - 1]}
-                    language={a.used}
-                    cfg={config}
-                    notify={notify}
-                  />
-                )}
               </div>
               {checking ? (
                 <>
@@ -790,19 +850,7 @@ export default function Barber({
                     <h3 lang={a.used}>{a.checks[step - 1]}</h3>
                     {different && <p lang={b.used}>{b.checks[step - 1]}</p>}
                   </div>
-                  <div className="btns">
-                    <button className="outline" onClick={() => setModal('talk')}>
-                      <MessageCircle />
-                      Discuss
-                    </button>
-                    <button
-                      className="primary fill"
-                      disabled={pending}
-                      onClick={() => update({ step: step + 1 })}
-                    >
-                      Both confirm <Check />
-                    </button>
-                  </div>
+                  {answers(a.checks[step - 1], () => update({ step: step + 1 }))}
                 </>
               ) : (
                 <>
@@ -830,74 +878,66 @@ export default function Barber({
               </button>
             </section>
           )}
-          <button
-            className="mapInvite"
-            aria-label="Monty’s cut map"
-            aria-describedby="map-hint"
-            aria-haspopup="dialog"
-            onClick={() => setModal('map')}
-            disabled={pending}
-          >
-            <MontyActor quiet />
-            <span>
-              <strong>Monty’s cut map</strong>
-              <span id="map-hint">
-                Hear each step in <span lang={a.used}>{langs[a.used]}</span>
-              </span>
-            </span>
-            <i aria-hidden="true">
-              <ArrowRight />
-            </i>
-          </button>
-          <div className="row sectionHead">
-            <h2>Cut plan</h2>
-            <div className="group">
-              {!checking && (
-                <Voice
-                  text={pending ? '' : [...a.lines, ...(audioNote ? [audioNote] : [])].join(' ')}
-                  language={a.used}
-                  cfg={config}
-                  notify={notify}
-                />
-              )}
-              <button className="outline small" onClick={() => openEditor()}>
-                <Pencil />
-                Edit plan
+          {!visit && (
+            <>
+              <button
+                className="mapInvite"
+                aria-label="Monty’s cut map"
+                aria-describedby="map-hint"
+                aria-haspopup="dialog"
+                onClick={() => setModal('map')}
+                disabled={pending}
+              >
+                <MontyActor quiet />
+                <span>
+                  <strong>Monty’s cut map</strong>
+                  <span id="map-hint">
+                    Hear each step in <span lang={a.used}>{langs[a.used]}</span>
+                  </span>
+                </span>
+                <i aria-hidden="true">
+                  <ArrowRight />
+                </i>
               </button>
-            </div>
-          </div>
-          {step === 0 && (
-            <div className="btns consultBtns">
-              {visit ? (
-                <>
-                  <button className="outline fill" onClick={() => setModal('talk')}>
-                    <MessageCircle />
-                    Discuss a change
-                  </button>
-                  <button
-                    className="primary fill"
-                    ref={approval}
-                    disabled={pending}
-                    onClick={() => setModal('confirm')}
-                  >
-                    Agree on cut <CheckCheck />
-                  </button>
-                </>
-              ) : (
-                <>
-                  {!cut.id && (
-                    <button className="primary fill" onClick={onSave}>
-                      Save for the salon <Bookmark />
-                    </button>
+              <div className="row sectionHead">
+                <h2>Cut plan</h2>
+                <div className="group">
+                  {!checking && (
+                    <Voice
+                      text={pending ? '' : [...a.lines, ...(audioNote ? [audioNote] : [])].join(' ')}
+                      language={a.used}
+                      cfg={config}
+                      notify={notify}
+                    />
                   )}
-                  <button className={(cut.id ? 'primary' : 'outline') + ' fill'} onClick={arrive}>
-                    <Armchair />
-                    I’m at the salon
+                  <button className="outline small" onClick={() => openEditor()}>
+                    <Pencil />
+                    Edit plan
                   </button>
-                </>
-              )}
-            </div>
+                </div>
+              </div>
+            </>
           )}
+          {step === 0 &&
+            (visit ? (
+              <div className="consultBtns">
+                {answers([...a.lines, ...(audioNote ? [audioNote] : [])].join(' '), () =>
+                  setModal('confirm'),
+                )}
+              </div>
+            ) : (
+              <div className="btns consultBtns">
+                {!cut.id && (
+                  <button className="primary fill" onClick={onSave}>
+                    Save for the salon <Bookmark />
+                  </button>
+                )}
+                <button className={(cut.id ? 'primary' : 'outline') + ' fill'} onClick={arrive}>
+                  <Armchair />
+                  I’m at the salon
+                </button>
+              </div>
+            ))}
         </section>
         <div className="planLines">
           {a.lines.map((l, i) => (
@@ -944,6 +984,34 @@ export default function Barber({
           </div>
         )}
       </div>
+      {modal === 'more' && (
+        <Dialog title="More" close={close}>
+          <div className="moreMenu">
+            {[
+              [Pencil, 'Edit plan', () => openEditor()],
+              [MapIcon, 'Monty’s cut map', () => setModal('map'), pending],
+              [ImagePlus, 'Add a side or back photo', () => onExtra('extra')],
+              [Images, 'Add a reference', () => onReference()],
+              [Printer, 'Print or save PDF', () => setTimeout(() => window.print(), 60)],
+              [ArrowLeft, cut.quick ? 'Choose another cut' : 'Back to preview', onBack],
+            ].map(([Icon, label, action, off]) => (
+              <button
+                key={label}
+                className="outline"
+                disabled={off}
+                onClick={() => {
+                  close()
+                  action()
+                }}
+              >
+                <Icon />
+                {label}
+              </button>
+            ))}
+          </div>
+          {choose('customer')}
+        </Dialog>
+      )}
       {modal === 'map' && (
         <CutMap
           {...{ plan, config, close, connect }}
@@ -994,6 +1062,8 @@ export default function Barber({
       )}
       {modal === 'confirm' && (
         <Confirm
+          barber={a.used}
+          customer={b.used}
           close={close}
           accept={() => {
             update({ step: 1 })
@@ -1004,27 +1074,31 @@ export default function Barber({
     </main>
   )
 }
-function Confirm({ close, accept }) {
-  const [a, toggleA] = useState(false),
-    [b, toggleB] = useState(false)
+/** Hair can't be put back, so each says yes once, in their own language. */
+function Confirm({ close, accept, barber, customer }) {
+  const [yes, setYes] = useState([])
+  const say = (role) => {
+    const next = [...new Set([...yes, role])]
+    if (next.length === 2) return accept()
+    play('tap')
+    setYes(next)
+  }
   return (
-    <Dialog title="Ready to start?" close={close}>
+    <Dialog title="Both say yes" close={close}>
+      <div className="agreeBtns">
+        {[
+          ['barber', barber, customer],
+          ['customer', customer, barber],
+        ].map(([role, first, second]) => (
+          <button key={role} aria-pressed={yes.includes(role)} onClick={() => say(role)}>
+            <i aria-hidden="true">{yes.includes(role) && <Check />}</i>
+            <Both word={role} first={first} second={second} />
+          </button>
+        ))}
+      </div>
       <p className="muted">
-        The preview is approximate. Agree on the shortest length before cutting. You’ll check the sides,
-        fringe and finish together as you go.
+        The picture is a guide. Cut a little first, then check the length together.
       </p>
-      <label className="consent">
-        <input type="checkbox" checked={a} onChange={(e) => toggleA(e.target.checked)} />
-        Customer approves the plan.
-      </label>
-      <label className="consent">
-        <input type="checkbox" checked={b} onChange={(e) => toggleB(e.target.checked)} />
-        Barber confirms it is achievable.
-      </label>
-      <button disabled={!a || !b} className="primary wide" onClick={accept}>
-        Start checkpoints
-        <ArrowRight />
-      </button>
     </Dialog>
   )
 }

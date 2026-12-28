@@ -86,7 +86,7 @@ try {
         const panel = document.querySelector('.sheet').getBoundingClientRect()
         if (panel.height)
           boxes.forEach((b, i) => b.bottom > panel.top + 2 && wrong.push('under the panel ' + i))
-        const agree = document.querySelector('.consultBtns .primary').getBoundingClientRect()
+        const agree = document.querySelector('.consultBtns .ok').getBoundingClientRect()
         if (agree.bottom > innerHeight + 1) wrong.push('agree is off the screen')
         const shell = document.querySelector('.screenScroll')
         if (shell.scrollWidth > shell.clientWidth + 1) wrong.push('sideways')

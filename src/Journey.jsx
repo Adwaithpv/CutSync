@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Armchair,
   ArrowLeft,
   ArrowRight,
   AudioLines,
@@ -24,7 +25,7 @@ import { MontyActor } from './MontyActor'
 import { SelfieCamera } from './SelfieCamera'
 import { MotionSwitch, SoundSwitch } from './Salon'
 import { useProp, useStage } from './shop/stage'
-import { styles, prepare, request, fields } from './data'
+import { styles, prepare, request, fields, langs, nativeLangs } from './data'
 import { demo } from './preview'
 import { HairProfile } from './HairProfile'
 import { assess, shortlist } from './hair'
@@ -39,8 +40,8 @@ export const steps = [
 ]
 
 export function Header({ page, go, settings, saved, config, unlocked, busy, resume, cut }) {
-  const atSalon = page === 'barber' && !!cut.visit
-  const stage = !cut.step ? 0 : cut.step < 4 ? 1 : 2
+  const atSalon = page === 'chair' || (page === 'barber' && !!cut.visit)
+  const stage = page === 'chair' || !cut.step ? 0 : cut.step < 4 ? 1 : 2
   const current = steps.findIndex(([id]) => id === page)
   return (
     <header className="navWrap flowHeader">
@@ -205,7 +206,7 @@ function PhotoReview({ image, confirm, cancel, busy, error, camera, upload, capt
   )
 }
 
-export function PhotoStep({ source, accept, resume, waiting, arrive, hearTalk }) {
+export function PhotoStep({ source, accept, resume, waiting, arrive, chair, hearTalk }) {
   const talk = usePack()?.talk
   const [image, setImage] = useState('')
   const [captured, setCaptured] = useState(false)
@@ -331,7 +332,7 @@ export function PhotoStep({ source, accept, resume, waiting, arrive, hearTalk })
                 ? 'Choose a new portrait to start a fresh cut, or keep the one you’re using.'
                 : waiting
                   ? 'At the salon now? Open your cut and show your barber. You can also plan a new one.'
-                  : 'Choose your cut before you go. Then show your barber the plan at the salon.'}
+                  : 'Pick a cut and your barber sees it, and hears it, in their own language.'}
             </p>
             {!source && waiting && (
               <button
@@ -355,7 +356,20 @@ export function PhotoStep({ source, accept, resume, waiting, arrive, hearTalk })
                 <ArrowRight />
               </button>
             )}
+            {!source && !waiting && (
+              <button className="visitTicket chairNow" onClick={chair} disabled={busy}>
+                <i aria-hidden="true">
+                  <Armchair />
+                </i>
+                <span>
+                  <strong>I’m in the chair now</strong>
+                  <small>Pick a cut and show your barber</small>
+                </span>
+                <ArrowRight />
+              </button>
+            )}
             <div className="photoChoices">
+              {!source && !waiting && <p className="orPlan">Or plan ahead on your own photo</p>}
               <button
                 className={source || waiting ? 'outline' : 'primary'}
                 disabled={busy}
@@ -379,6 +393,12 @@ export function PhotoStep({ source, accept, resume, waiting, arrive, hearTalk })
             </div>
             {error && <Info>{error}</Info>}
             <div className="samples">
+              {!source && waiting && (
+                <button className="trySample" onClick={chair} disabled={busy}>
+                  <Armchair />
+                  Pick a new cut in the chair <ArrowRight />
+                </button>
+              )}
               {source !== demo && (
                 <button
                   className="trySample"
@@ -569,6 +589,62 @@ export function StyleStep({
         )}
       </div>
       <HairProfile {...{ cut, changeHair, scan }} />
+    </main>
+  )
+}
+
+/** Already in the chair: the barber's language, one tap on a cut, and the phone
+ * can be passed across. No photo is needed, since the barber sees the hair. */
+export function ChairStep({ language, setLanguage, choose, chosen }) {
+  const [length, setLength] = useState('All')
+  const [pointed, point] = useState(null)
+  const list = styles.filter((s) => length === 'All' || s.length === length)
+  useStage({ list: list.map((s) => s.id), hover: pointed })
+  return (
+    <main className="flowPage styleStep chairStep">
+      <section className="dialogue">
+        <span className="namePlate">Monty</span>
+        <Heading title="Show your barber" />
+        <fieldset className="speaks">
+          <legend>What does your barber speak?</legend>
+          {nativeLangs.map((lang) => (
+            <label key={lang}>
+              <input
+                type="radio"
+                name="barber-language"
+                value={lang}
+                checked={language === lang}
+                onChange={() => setLanguage(lang)}
+              />
+              <span lang={lang}>{langs[lang]}</span>
+            </label>
+          ))}
+        </fieldset>
+      </section>
+      <div className="wallBoard">
+        <div className="galleryHead" data-anchor="board">
+          <h2>Tap the cut you want</h2>
+          <div role="group" aria-label="Filter by hair length">
+            {['All', 'Short', 'Medium', 'Long'].map((label) => (
+              <button key={label} aria-pressed={label === length} onClick={() => setLength(label)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="looks" role="group" aria-label="Choose a cut to show">
+          {list.map((s) => (
+            <StyleTile
+              key={s.id}
+              style={s}
+              selected={chosen === s.id}
+              choose={choose}
+              point={point}
+              fit={{ ready: true, label: s.detail }}
+            />
+          ))}
+        </div>
+      </div>
     </main>
   )
 }

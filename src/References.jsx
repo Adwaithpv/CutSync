@@ -390,7 +390,7 @@ export default function ReferenceSheet({
               </p>
             )}
             <div className="refActions">
-              {photo && (
+              {photo && tryOn && (
                 <button className="primary wide" disabled={locked} onClick={() => useRefPhoto(true)}>
                   {locked ? (
                     <>

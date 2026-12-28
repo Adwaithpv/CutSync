@@ -4,7 +4,7 @@ import { request } from './data'
 import { useQuietRadio } from './radioFocus'
 import { loadPack, openClip, pieces } from './recorded'
 
-export default function Voice({ text, language, cfg, notify }) {
+export default function Voice({ text, language, cfg, notify, className = 'outline small', label }) {
   const [state, set] = useState(''),
     audio = useRef(null),
     utterance = useRef(null),
@@ -93,9 +93,9 @@ export default function Voice({ text, language, cfg, notify }) {
     }
   }
   return (
-    <button className="outline small" disabled={!text} onClick={talk}>
+    <button className={className} disabled={!text} onClick={talk}>
       {state === 'loading' ? <LoaderCircle className="spin" /> : state ? <Square /> : <Volume2 />}
-      {state ? 'Stop' : 'Listen'}
+      {label ? label(state ? 'stop' : 'listen') : state ? 'Stop' : 'Listen'}
     </button>
   )
 }

@@ -137,7 +137,7 @@ function Radio({ notify }) {
         type="button"
         onClick={toggle}
         aria-label={label}
-        title={label + ' · Afternoon at Monty’s'}
+        title={label + ' · Monty Ki Dukaan'}
         aria-pressed={enabled}
       >
         <span className="radioKnob">{enabled ? <Volume2 /> : <VolumeX />}</span>

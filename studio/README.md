@@ -11,6 +11,7 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 | `pack.py` | Baked contact shadows, joints and blend shapes in one GLB per figure |
 | `guest.py` | What the customer wears under the cape: shirt, trousers, shoes, and arms on the rests. `body.py` is the shape of the body, `drape.py` the cloth simulation, `light.py` the contact shadows |
 | `fallback.mjs` | The still and the film for loading and for browsers without WebGL 2 |
+| `radio.py` | The salon radio tune, `public/salon/radio.mp3` |
 | `voices.mjs` | The plan lines and the sample talk in `public/voices`, recorded from Sarvam |
 
 `tools.json` holds the shears and comb in the frame of each hand. The fingers close on these shapes. If you change the grip in `src/BarberArms3D.js`, update it too.
@@ -18,6 +19,15 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 ## Voices
 
 `node studio/voices.mjs` records every plan line that has no recording yet, in English, Hindi, Kannada and Tamil, and removes recordings that are no longer used. It needs `SARVAM_API_KEY` in `.env`, uses paid Sarvam credits and needs `ffmpeg`. Add `--plan` to list the missing lines without sending anything, or `--talk` to record the sample talk again. Run it after changing a sentence in `src/plan.js` or `src/hairNotes.js`, or `npm test` will name the missing line.
+
+## Radio
+
+```sh
+python studio/radio.py radio.wav
+ffmpeg -i radio.wav -af volume=-1dB -b:a 128k -metadata title="Monty Ki Dukaan" -metadata artist=CutSync public/salon/radio.mp3
+```
+
+The notes are written in sargam near the end of `radio.py`: `P1 D.5` is Pa for one beat and Dha for half a beat.
 
 ## Setup
 

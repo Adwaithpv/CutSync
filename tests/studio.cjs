@@ -177,15 +177,15 @@ const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
     await p.locator('dialog textarea').fill('No razor please.')
     await click('Update plan')
     // The barber's part begins in the chair, and is stored from there on.
-    assert.equal(await p.getByRole('button', { name: 'Agree on cut' }).count(), 0)
+    assert.equal(await p.locator('.chairBtns').count(), 0)
     await click('I’m at the salon')
-    await click('Discuss a change')
+    await p.locator('.chairBtns .talk').click()
     await click('Neeche se zero kar dete hain')
     await click('Review')
     await dialog.locator('.error').first().waitFor()
     await snap('conflict')
     await click('Keep plan')
-    await click('Discuss a change')
+    await p.locator('.chairBtns .talk').click()
     await click('Round the neckline')
     await click('Review')
     await click('Accept change')
@@ -197,13 +197,14 @@ const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
     await p.locator('select').last().selectOption('ta-IN')
     assert.match(await p.locator('.planLines').innerText(), /[\u0b80-\u0bff]/)
     console.log('barber discussion, conflict & accepted change, languages ok')
-    await click('Angle')
+    await click('More')
+    await click('Add a side or back photo')
     await upload('part')
-    await click('Agree on cut')
-    assert.equal(await dialog.getByRole('button', { name: 'Start checkpoints' }).isDisabled(), true)
-    for (const box of await dialog.getByRole('checkbox').all()) await box.check()
-    await click('Start checkpoints')
-    await click('Both confirm')
+    await p.locator('.chairBtns .ok').click()
+    await dialog.locator('.agreeBtns button').first().click()
+    assert.equal(await p.locator('.checkPanel').count(), 0, 'Both have to agree')
+    await dialog.locator('.agreeBtns button').last().click()
+    await p.locator('.chairBtns .ok').click()
     // A phone may drop the page while it waits. The haircut carries on.
     await p.waitForFunction(async () => {
       const db = await new Promise((done) => {
@@ -218,8 +219,8 @@ const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
     await p.reload()
     await p.locator('.visitTicket').click()
     await p.locator('.stops li:nth-child(2)[aria-current]').waitFor()
-    await click('Both confirm')
-    await click('Both confirm')
+    await p.locator('.chairBtns .ok').click()
+    await p.locator('.chairBtns .ok').click()
     await click('Final photo')
     await upload('quiff')
     await p.locator('.checkPanel').getByText('Save cut').click()
@@ -234,6 +235,7 @@ const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
     await openSaved()
     await click('Open barber plan')
     await p.getByText(/All three checks completed/).waitFor()
+    await click('More')
     await click('Monty’s cut map')
     await click('Show Neckline', dialog)
     assert.match(await dialog.locator('.mapDetail').innerText(), /corners curve softly/)
@@ -263,7 +265,10 @@ const site = process.env.CUTSYNC_ORIGIN || 'http://127.0.0.1:4811'
         'Open barber plan',
       ]) {
         if (action === 'Saved cuts') await openSaved()
-        else await click(action)
+        else {
+          if (action === 'Back to preview') await click('More')
+          await click(action)
+        }
         await p.waitForTimeout(90)
         assert.ok(
           await p.evaluate(() => document.body.scrollWidth <= innerWidth + 1),

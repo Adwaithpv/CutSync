@@ -16,12 +16,16 @@ A new year often starts with a new look. CutSync is for the resolution to finall
 
 ## How it works
 
+**Already in the chair?** Tap **I’m in the chair now**, choose your barber's language, tap a cut and pass the phone across. No photo is needed.
+
+**Planning ahead?** Try cuts on your own photo first.
+
 | At home | At the salon |
 | --- | --- |
-| ![Choosing a cut in Monty's shop](docs/home.webp) | ![The plan for the barber in Hindi, with a large picture of the cut](docs/salon.webp) |
-| Take a photo, try cuts on your own face and save the plan. | Hand over the phone. The barber sees the cut as a large picture and reads or hears each step in their language, in full, everyday sentences. |
+| ![Choosing a cut in Monty's shop](docs/home.webp) | ![The plan for the barber in Tamil, with a large picture of the cut and three buttons](docs/salon.webp) |
+| Take a photo, try cuts on your own face and save the plan. | Hand over the phone. The barber sees the cut as a large picture and reads or hears each step in their language, in full, everyday sentences. Three large buttons, **Listen**, **Talk** and **OK**, are in that language too. |
 
-If either of you wants something different, tap **Discuss a change** and speak. CutSync translates, shows what would change in the plan, and warns before anything that can't be undone, such as cutting down to the skin. Nothing changes until you accept it, and both of you agree before the first cut.
+If either of you wants something different, tap **Talk** and speak. CutSync translates, shows what would change in the plan, and warns before anything that can't be undone, such as cutting down to the skin. Nothing changes until you accept it, and both of you agree before the first cut.
 
 A saved plan opens without a signal, and your photo stays on your device unless you choose to share it.
 

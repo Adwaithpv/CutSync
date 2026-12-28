@@ -7,7 +7,7 @@ import '@fontsource-variable/fraunces/full.css'
 import '@fontsource-variable/fraunces/full-italic.css'
 import './style.css'
 import './responsive.css'
-import { styles, customStyle, defaultFit, request, vault, download, nativeLangs } from './data'
+import { styles, customStyle, defaultFit, planFor, request, vault, download, nativeLangs } from './data'
 import { demoHair, guidance, hairProfile } from './hair'
 import { HairScan } from './HairScan'
 import {
@@ -25,7 +25,7 @@ import { parseSocial, sharedText } from './social'
 import { GuideDialog, Heading } from './Monty'
 import './studio.css'
 import './motion.css'
-import { steps, Header, PhotoStep, StyleStep, PreviewStep } from './Journey'
+import { steps, Header, PhotoStep, StyleStep, ChairStep, PreviewStep } from './Journey'
 import { currentPreview, demo, renderPreview } from './preview'
 import './journey.css'
 import './hair.css'
@@ -82,7 +82,7 @@ function Saved({ saved, go, open, remove }) {
           <div className="savedGrid">
             {saved.map((s) => (
               <article key={s.id}>
-                <button className="savedPic" onClick={() => open(s, 'preview')}>
+                <button className="savedPic" onClick={() => open(s, s.quick ? 'barber' : 'preview')}>
                   <img src={s.finish || s.preview?.image || s.source} alt={s.title} />
                 </button>
                 <div className="row">
@@ -194,7 +194,9 @@ function App() {
       cut.appliedHair &&
       Object.keys(cut.appliedHair).some((key) => cut.hair?.[key] !== cut.appliedHair[key]),
   )
-  const unlocked = !cut.source ? 0 : !cut.preview || profileChanged ? 1 : 3
+  // A cut picked in the chair has no photo behind it, only the plan.
+  const source = cut.quick ? '' : cut.source
+  const unlocked = !source ? 0 : !cut.preview || profileChanged ? 1 : 3
   const locationId = useRef(crypto.randomUUID())
   const [pendingStyle, setPendingStyle] = useState(null)
   const controller = useRef(null)
@@ -222,7 +224,7 @@ function App() {
     notify('Removed from the reference list. Your preview is unchanged.')
   }
   useEffect(() => {
-    if (modal || page === 'saved' || page === 'photo') return
+    if (modal || ['saved', 'photo', 'chair'].includes(page)) return
     function paste(e) {
       if (
         document.querySelector('dialog[open]') ||
@@ -270,7 +272,7 @@ function App() {
   }
   function go(p) {
     if (busy) return notify('Finish fitting the preview first.')
-    if (steps.findIndex(([id]) => id === p) > unlocked) return
+    if (!(p === 'barber' && cut.quick) && steps.findIndex(([id]) => id === p) > unlocked) return
     if (p === 'photo' && page === 'photo' && history.state?.review) return history.back()
     navigate(p)
   }
@@ -291,7 +293,9 @@ function App() {
       setConnecting(false)
       const requested = e.state?.cutSync === locationId.current ? e.state.page : 'photo'
       const step = steps.findIndex(([id]) => id === requested)
-      navigate(requested === 'saved' ? 'saved' : steps[Math.max(0, Math.min(unlocked, step))][0], null)
+      if (['saved', 'chair'].includes(requested) || (requested === 'barber' && cut.quick))
+        return navigate(requested, null)
+      navigate(steps[Math.max(0, Math.min(unlocked, step))][0], null)
     }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
@@ -303,7 +307,7 @@ function App() {
     heading.focus({ preventScroll: true })
   }, [page])
   function acceptPhoto(source, estimate, scan = false) {
-    if (source !== cut.source) {
+    if (cut.quick || source !== cut.source) {
       const sample = source === demo
       setCut({
         source,
@@ -498,6 +502,26 @@ function App() {
       )
     navigate(p)
   }
+  /** Picked in the chair, for a barber who is waiting. The picture is the cut
+   * itself, and the plan is the usual one for it. */
+  function pickInChair(style) {
+    const hair = hairProfile(null)
+    // Another pick before the first cut replaces the last one.
+    const again = cut.quick && !cut.step
+    arrive({
+      ...emptyCut(),
+      quick: true,
+      id: again ? cut.id : undefined,
+      source: style.src,
+      hair,
+      appliedHair: hair,
+      style,
+      plan: planFor(style),
+      fit: defaultFit,
+      preview: { image: style.src, original: true },
+      references: again ? cut.references : [],
+    })
+  }
   /** In the chair. From here on every step is stored, because phones lock and
    * browsers drop pages that wait in the background. */
   async function arrive(item) {
@@ -573,13 +597,22 @@ function App() {
     <>
       <Header {...{ page, go, settings, saved, config, unlocked, busy, resume, cut }} />
       <Salon
-        {...{ page, notify, cut, busy, pendingStyle }}
+        {...{ notify, busy, pendingStyle }}
+        page={page === 'chair' ? 'style' : page}
+        cut={
+          page === 'chair'
+            ? { ...emptyCut(), source: 'chair' }
+            : page === 'photo'
+              ? { ...cut, source }
+              : cut
+        }
         saved={saved.length}
         onAlbum={() => go('saved')}
       >
         {page === 'photo' && (
           <PhotoStep
-            source={cut.source}
+            source={source}
+            chair={() => go('chair')}
             accept={acceptPhoto}
             resume={() => go('style')}
             waiting={nextVisit(saved)}
@@ -607,6 +640,14 @@ function App() {
             onPhoto={actions.onPhoto}
             suggest={() => setModal('suggest')}
             upload={() => showRefs()}
+          />
+        )}
+        {page === 'chair' && (
+          <ChairStep
+            language={person.barber}
+            setLanguage={(barber) => setPerson({ ...person, barber })}
+            choose={pickInChair}
+            chosen={cut.quick && cut.style.id}
           />
         )}
         {page === 'preview' && (
@@ -637,7 +678,7 @@ function App() {
               navigate('photo')
             }}
             arrive={() => arrive(cut)}
-            onBack={() => go('preview')}
+            onBack={() => go(cut.quick ? 'chair' : 'preview')}
             onSave={() => setModal('save')}
             onExtra={setModal}
             onReference={showRefs}
@@ -676,9 +717,13 @@ function App() {
           clearError={() => setErr('')}
           attach={attach}
           remove={removeRef}
-          tryOn={async (item) => {
-            await fit({ ...customStyle, src: item.image }, { item })
-          }}
+          tryOn={
+            cut.quick
+              ? null
+              : async (item) => {
+                  await fit({ ...customStyle, src: item.image }, { item })
+                }
+          }
         />
       )}
       {modal === 'expand' && (

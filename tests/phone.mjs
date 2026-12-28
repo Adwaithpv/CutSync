@@ -82,6 +82,22 @@ try {
   await page.goto(site + '/')
   await page.locator('.shopPhoto[data-renderer="live"]').waitFor()
   await look('start')
+  // The short way: a language, a cut, and the phone can be passed across.
+  await page.locator('.chairNow').tap()
+  await page.locator('.speaks input[value="ta-IN"]').tap()
+  await look('chair')
+  await tap('Buzz cut')
+  await page.locator('.viewTabs span[lang="ta-IN"]').first().waitFor()
+  await look('chair plan', true)
+  await tap('More')
+  await tap('Choose another cut')
+  await tap('Wolf cut')
+  await page.locator('.bigCut img[src*="wolf"]').waitFor()
+  await page.reload()
+  await page.locator('.shopPhoto[data-renderer="live"]').waitFor()
+  // The second pick replaced the first, and waits on the first screen.
+  await page.locator('.visitTicket').getByText('Wolf cut').waitFor()
+  assert.equal(await page.locator('.savedAccess small').innerText(), '1')
   await tap('Use sample')
   await tap('All')
   await tap('Textured crop')
@@ -95,21 +111,20 @@ try {
     await page.locator(`.viewTabs span[lang="${language}"]`).first().waitFor()
     await look('salon ' + language, true)
   }
-  await tap('Agree on cut')
-  for (const box of await page.locator('dialog[open] input[type=checkbox]').all()) await box.tap()
-  await tap('Start checkpoints')
+  await page.locator('.chairBtns .ok').tap()
+  for (const yes of await page.locator('.agreeBtns button').all()) await yes.tap()
   await page.locator('.checkPanel').waitFor()
   await page.waitForTimeout(600)
   // The heading is whole, and the answer is in reach without scrolling.
   const [shell, title, answer] = await Promise.all(
-    ['.screenScroll', '.sheet .headline', '.checkPanel .primary'].map((s) =>
+    ['.screenScroll', '.sheet .headline', '.checkPanel .ok'].map((s) =>
       page.locator(s).first().boundingBox(),
     ),
   )
   if (title.y < shell.y) wrong.push('the heading is cut in half')
   if (answer.y + answer.height > 659) wrong.push('the answer is below the screen')
   await look('cut', true)
-  for (let i = 0; i < 3; i++) await tap('Both confirm')
+  for (let i = 0; i < 3; i++) await page.locator('.chairBtns .ok').tap()
   await page.getByText('All three checks completed').waitFor()
   await look('finish')
   assert.deepEqual(wrong, [])

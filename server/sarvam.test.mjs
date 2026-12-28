@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test, mock, afterEach } from 'node:test'
+import { langs } from '../src/data.js'
 import { sarvam } from './sarvam.mjs'
 
 const testKey = 'dummy-key-do-not-use'
@@ -106,6 +107,39 @@ test('uses the conversational and long-form translation models appropriately', a
   assert.equal(requests[1].payload.model, 'sarvam-translate:v1')
   assert.equal(requests[1].payload.mode, undefined)
   assert.equal(requests[2].payload.model, 'sarvam-translate:v1')
+})
+
+test('Gujarati, Punjabi and Odia reach Sarvam under its own codes', async () => {
+  const requests = stub((path) =>
+    path === '/speech-to-text'
+      ? { transcript: 'heard' }
+      : path === '/text-to-speech'
+        ? { audios: ['UklGRg=='] }
+        : { translated_text: 'output' },
+  )
+  for (const [lang, code] of [
+    ['gu-IN', 'gu-IN'],
+    ['pa-IN', 'pa-IN'],
+    ['or-IN', 'od-IN'],
+  ]) {
+    requests.length = 0
+    await call('transcribe', { audio, lang })
+    await call('speak', { text: 'sample', lang })
+    await call('translate', { text: 'sample', from: 'en-IN', to: lang })
+    await call('translate', { text: 'sample', from: lang, to: 'hi-IN' })
+    const [heard, spoken, to, from] = requests.map((r) => r.payload)
+    assert.equal(heard.get('language_code'), code)
+    assert.equal(spoken.language_code, code)
+    assert.equal(to.target_language_code, code)
+    assert.equal(to.model, 'mayura:v1')
+    assert.equal(from.source_language_code, code)
+    assert.equal(from.model, 'sarvam-translate:v1')
+  }
+})
+
+test('every language in the menu is accepted', async () => {
+  stub(() => ({ audios: ['UklGRg=='] }))
+  for (const lang of Object.keys(langs)) await call('speak', { text: 'sample', lang })
 })
 
 test('Gemma 4 receives two inline images, exact style options and a strict schema', async () => {

@@ -170,6 +170,9 @@ export const langs = {
   'ml-IN': 'മലയാളം',
   'bn-IN': 'বাংলা',
   'mr-IN': 'मराठी',
+  'gu-IN': 'ગુજરાતી',
+  'pa-IN': 'ਪੰਜਾਬੀ',
+  'or-IN': 'ଓଡ଼ିଆ',
 }
 export const nativeLangs = Object.keys(langs).slice(0, 4)
 export function download(url, filename) {

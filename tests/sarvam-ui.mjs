@@ -171,9 +171,12 @@ try {
   for (let i = 0; i < 3; i++) await click('Both confirm')
   await page.getByText('All three checks completed').waitFor()
   const sel = page.locator('.languages select').last()
-  await sel.selectOption('mr-IN')
-  await page.locator('.planLines').getByText('translation 0', { exact: true }).waitFor()
-  await page.locator('.note').getByText('translation 0', { exact: true }).waitFor()
+  for (const language of ['mr-IN', 'gu-IN', 'pa-IN', 'or-IN']) {
+    await sel.selectOption(language)
+    const line = page.locator(`.planLines [lang='${language}']`)
+    await line.getByText('translation 0', { exact: true }).waitFor()
+    await page.locator('.note').getByText('translation 0', { exact: true }).waitFor()
+  }
   assert.deepEqual(errs, [])
   console.log('PASS')
 } catch (e) {

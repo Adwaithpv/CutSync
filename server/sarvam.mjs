@@ -12,7 +12,13 @@ const languages = {
   'ml-IN': 'Malayalam',
   'bn-IN': 'Bengali',
   'mr-IN': 'Marathi',
+  'gu-IN': 'Gujarati',
+  'pa-IN': 'Punjabi',
+  'or-IN': 'Odia',
 }
+// Browsers know Odia as or-IN, which the page needs for its text and voices.
+// Sarvam calls it od-IN.
+const sarvamCode = (value) => (lang(value) === 'or-IN' ? 'od-IN' : value)
 const terms = [
   'taper',
   'low fade',
@@ -156,7 +162,7 @@ async function post({ key, signal: caller }, path, data, timeout = 30000) {
 async function transcribe({ audio, lang: language }, session) {
   const form = new FormData()
   form.set('file', audioFile(audio))
-  form.set('language_code', lang(language))
+  form.set('language_code', sarvamCode(language))
   form.set('model', 'saaras:v4')
   form.set('mode', 'codemix')
   form.set('keyterms', JSON.stringify(terms))
@@ -171,7 +177,7 @@ async function speak({ text, lang: language, speaker = 'shubh' }, session) {
   if (!/^[a-z]{2,20}$/.test(speaker)) throw error('Select a voice.')
   const reply = await post(session, '/text-to-speech', {
     text: field(text, 'speech text', 2500),
-    language_code: lang(language),
+    language_code: sarvamCode(language),
     model: 'bulbul:v3',
     speaker,
     output_audio_codec: 'wav',
@@ -187,8 +193,8 @@ async function translate({ text, from, to }, session) {
   const useMayura = input.length <= 1000 && [from, to].includes('en-IN')
   const reply = await post(session, '/translate', {
     input,
-    source_language_code: from,
-    target_language_code: to,
+    source_language_code: sarvamCode(from),
+    target_language_code: sarvamCode(to),
     ...(useMayura
       ? { model: 'mayura:v1', mode: 'modern-colloquial' }
       : { model: 'sarvam-translate:v1' }),

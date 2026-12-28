@@ -89,7 +89,7 @@ function RenderedLoop() {
 function Radio({ notify }) {
   const audio = useRef(null)
   const [enabled, setEnabled] = useState(false)
-  const [volume, setVolume] = useState(32)
+  const [volume, setVolume] = useState(25)
   const [quiet, setQuiet] = useState(false)
   const [hidden, setHidden] = useState(document.hidden)
   const playing = enabled && !hidden && !quiet

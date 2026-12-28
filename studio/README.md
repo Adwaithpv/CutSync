@@ -11,7 +11,7 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 | `pack.py` | Baked contact shadows, joints and blend shapes in one GLB per figure |
 | `guest.py` | What the customer wears under the cape: shirt, trousers, shoes, and arms on the rests. `body.py` is the shape of the body, `drape.py` the cloth simulation, `light.py` the contact shadows |
 | `fallback.mjs` | The still and the film for loading and for browsers without WebGL 2 |
-| `radio.py` | The salon radio tune, `public/salon/radio.mp3` |
+| `radio.py` | The salon radio tune, `public/salon/radio.mp3`. `font.py` plays the recorded instruments of a SoundFont |
 | `voices.mjs` | The plan lines and the sample talk in `public/voices`, recorded from Sarvam |
 
 `tools.json` holds the shears and comb in the frame of each hand. The fingers close on these shapes. If you change the grip in `src/BarberArms3D.js`, update it too.
@@ -23,9 +23,11 @@ These scripts build the 3D barber and customer in `public/salon/cast`. The app d
 ## Radio
 
 ```sh
-python studio/radio.py radio.wav
-ffmpeg -i radio.wav -af volume=-1dB -b:a 128k -metadata title="Monty Ki Dukaan" -metadata artist=CutSync public/salon/radio.mp3
+python studio/radio.py MuseScore_General.sf3 radio.wav
+ffmpeg -i radio.wav -b:a 96k -id3v2_version 3 -metadata title="Monty Ki Dukaan" -metadata artist=CutSync public/salon/radio.mp3
 ```
+
+It needs `soundfile` and [MuseScore_General.sf3](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (40 MB, MIT license, not part of this repository). `old_radio` makes the sound of the small set, and `LEVEL` keeps the music under Monty's voice, because iPhones ignore the volume a page asks for.
 
 The notes are written in sargam near the end of `radio.py`: `P1 D.5` is Pa for one beat and Dha for half a beat.
 

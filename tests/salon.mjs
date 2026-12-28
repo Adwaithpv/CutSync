@@ -67,9 +67,9 @@ try {
   assert.ok((await status())[0])
   await click('Turn on salon radio')
   await page.waitForFunction(() => document.querySelector('audio').currentTime > 0)
-  assert.deepEqual(await status(), [false, 0.32, true])
+  assert.deepEqual(await status(), [false, 0.25, true])
   await page.getByRole('slider', { name: 'Salon radio volume' }).press('ArrowRight')
-  assert.equal((await status())[1], 0.33)
+  assert.equal((await status())[1], 0.26)
   // Things in the shop answer to a click.
   const label = page.locator('[data-anchor="prop:radio"]')
   const spot = await label.evaluate((el) => [

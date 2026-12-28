@@ -6,17 +6,28 @@ self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     (async () => {
+      await self.clients.claim()
       for (const name of await caches.keys())
         if (name.startsWith('cutsync-shop-') && name !== CACHE) await caches.delete(name)
-      await self.clients.claim()
     })(),
   ),
 )
 
 const mine = (url) => url.startsWith(self.registration.scope)
-async function fresh(request) {
-  const answer = await fetch(request)
-  if (answer.status === 200) await (await caches.open(CACHE)).put(request, answer.clone())
+// A phone or laptop with a full disk cannot keep copies, and Chrome then
+// refuses large files. The page must still get its file, so it never waits for
+// the copy, and a copy that fails is simply not there next time.
+async function keep(key, answer) {
+  try {
+    await (await caches.open(CACHE)).put(key, answer)
+  } catch {
+    // Works online only.
+  }
+}
+const find = (key) => caches.match(key).catch(() => undefined)
+async function fresh(e) {
+  const answer = await fetch(e.request)
+  if (answer.status === 200) e.waitUntil(keep(e.request, answer.clone()))
   return answer
 }
 
@@ -27,7 +38,7 @@ self.addEventListener('message', (e) => {
     (async () => {
       const cache = await caches.open(CACHE)
       for (const url of list) if (!(await cache.match(url))) await cache.add(url).catch(() => {})
-    })(),
+    })().catch(() => {}),
   )
 })
 
@@ -40,10 +51,12 @@ self.addEventListener('fetch', (e) => {
       (async () => {
         try {
           const answer = await fetch(request, { signal: AbortSignal.timeout(6000) })
-          if (answer.ok) await (await caches.open(CACHE)).put(home, answer.clone())
+          // The signal can drop halfway. Take all of the page, or the kept one.
+          await answer.clone().arrayBuffer()
+          if (answer.ok) e.waitUntil(keep(home, answer.clone()))
           return answer
         } catch (error) {
-          const kept = await caches.match(home)
+          const kept = await find(home)
           if (kept) return kept
           throw error
         }
@@ -53,10 +66,10 @@ self.addEventListener('fetch', (e) => {
   }
   e.respondWith(
     (async () => {
-      const kept = await caches.match(request.url)
-      if (!kept) return fresh(request)
+      const kept = await find(request.url)
+      if (!kept) return fresh(e)
       // Hashed files never change. The rest is renewed for the next visit.
-      if (!request.url.includes('/assets/')) e.waitUntil(fresh(request).catch(() => {}))
+      if (!request.url.includes('/assets/')) e.waitUntil(fresh(e).catch(() => {}))
       return kept
     })(),
   )
